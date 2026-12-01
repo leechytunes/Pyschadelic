@@ -31,10 +31,15 @@ public:
         g.setColour (juce::Colours::white.withAlpha (0.04f));                      // fine brushed streaks
         for (float y = r.getY() + 3.0f; y < r.getBottom() - 2.0f; y += 3.0f)
             g.drawHorizontalLine ((int) y, r.getX() + 4.0f, r.getRight() - 4.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.65f));                      // bevel: bright top edge, dark bottom edge
-        g.drawLine (r.getX() + 4.0f, r.getY() + 1.0f, r.getRight() - 4.0f, r.getY() + 1.0f, 1.2f);
-        g.setColour (juce::Colour (0xff3a424f).withAlpha (0.55f));
-        g.drawLine (r.getX() + 4.0f, r.getBottom() - 1.0f, r.getRight() - 4.0f, r.getBottom() - 1.0f, 1.2f);
+        // raised metal plate: bright bevel on the top and left, dark bevel on the bottom and right, soft inner shadow at the edges
+        g.setColour (juce::Colours::white.withAlpha (0.80f));
+        g.drawLine (r.getX() + 4.0f, r.getY() + 1.0f, r.getRight() - 4.0f, r.getY() + 1.0f, 1.6f);
+        g.drawLine (r.getX() + 1.0f, r.getY() + 4.0f, r.getX() + 1.0f, r.getBottom() - 4.0f, 1.2f);
+        g.setColour (juce::Colour (0xff2a313d).withAlpha (0.70f));
+        g.drawLine (r.getX() + 4.0f, r.getBottom() - 1.0f, r.getRight() - 4.0f, r.getBottom() - 1.0f, 1.8f);
+        g.drawLine (r.getRight() - 1.0f, r.getY() + 4.0f, r.getRight() - 1.0f, r.getBottom() - 4.0f, 1.4f);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.10f), 0.0f, r.getBottom() - 14.0f, juce::Colours::transparentBlack, 0.0f, r.getBottom() - 30.0f, false));
+        g.fillRoundedRectangle (r.withTrimmedTop (r.getHeight() - 14.0f), 4.0f);
         g.setColour (silverEdge.withAlpha (0.8f));
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
 
@@ -179,13 +184,27 @@ public:
 
         const auto d = dialArea();
         const float cx = d.getCentreX(), cy = d.getCentreY(), r = d.getWidth() * 0.5f;
-        // knob body: silver bezel, dark cap
-        g.setGradientFill (juce::ColourGradient (silverHi, cx, cy - r, silverEdge, cx, cy + r, false));
+        // knob body: soft drop shadow, knurled silver collar, glossy black dome (matches the other knobs)
+        for (int i = 7; i >= 1; --i)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.07f));
+            g.fillEllipse (d.expanded ((float) i * 0.9f).translated (0.0f, (float) i * 1.3f));
+        }
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffbfcff), cx, cy - r, juce::Colour (0xff4f5868), cx, cy + r, false));
         g.fillEllipse (d);
-        g.setColour (silverEdge); g.drawEllipse (d, 1.2f);
+        g.setColour (juce::Colour (0xff2a303c)); g.drawEllipse (d, 1.2f);
+        for (int k = 0; k < 40; ++k)
+        {
+            const float t = juce::MathConstants<float>::twoPi * (float) k / 40.0f;
+            g.setColour (juce::Colours::black.withAlpha (0.35f));
+            g.drawLine (cx + std::sin (t) * r * 0.90f, cy - std::cos (t) * r * 0.90f, cx + std::sin (t) * r * 0.99f, cy - std::cos (t) * r * 0.99f, 1.0f);
+        }
         auto cap = d.reduced (r * 0.16f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff5c667a), cx - r * 0.3f, cy - r * 0.4f, juce::Colour (0xff05080e), cx + r * 0.4f, cy + r * 0.7f, true));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff59657c), cx - r * 0.3f, cy - r * 0.5f, juce::Colour (0xff020407), cx + r * 0.4f, cy + r * 0.8f, true));
         g.fillEllipse (cap);
+        g.setColour (blue.withAlpha (0.55f)); g.drawEllipse (cap, 1.4f);
+        g.setColour (juce::Colours::white.withAlpha (0.22f));
+        g.fillEllipse (juce::Rectangle<float> (cap.getWidth() * 0.55f, cap.getHeight() * 0.28f).withCentre ({ cx - r * 0.1f, cap.getY() + cap.getHeight() * 0.24f }));
         // pointer with a blue glow
         const float a = angleOf (index);
         const juce::Point<float> tip (cx + std::sin (a) * r * 0.78f, cy - std::cos (a) * r * 0.78f), mid (cx + std::sin (a) * r * 0.30f, cy - std::cos (a) * r * 0.30f);

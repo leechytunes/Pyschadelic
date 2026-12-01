@@ -509,7 +509,7 @@ void PsychedelicEditor::paintContent (juce::Graphics& g)
     g.fillRect (0, 0, W, 220);
 
     // depth: soft shadow under every panel so they sit above the background
-    juce::DropShadow shadow (juce::Colours::black.withAlpha (0.55f), 8, { 0, 3 });
+    juce::DropShadow shadow (juce::Colours::black.withAlpha (0.75f), 14, { 0, 6 });
     for (auto* s : allSections) shadow.drawForRectangle (g, s->getBounds());
 
     // title: silver lettering with a pulsing blue glow

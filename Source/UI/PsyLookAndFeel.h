@@ -103,27 +103,45 @@ public:
                 g.setColour (blue.withAlpha (0.10f * glow * (float) i));
                 g.fillEllipse (c.x - hr, c.y - hr, hr * 2.0f, hr * 2.0f);
             }
-        for (int i = 4; i >= 1; --i)                                              // soft drop shadow, offset down-right
+        for (int i = 7; i >= 1; --i)                                              // deep, soft drop shadow so the knob stands off the panel
         {
-            g.setColour (juce::Colours::black.withAlpha (0.10f * (float) i));
-            g.fillEllipse (c.x - body - 1.0f + (float) (5 - i) * 0.3f, c.y - body + 2.5f + (float) (5 - i) * 0.5f, body * 2.0f + 2.0f, body * 2.0f + 2.0f);
+            const float grow = (float) i * 0.9f;
+            g.setColour (juce::Colours::black.withAlpha (0.075f * (float) (8 - i) * 0.55f));
+            g.fillEllipse (c.x - body - 3.0f - grow + 2.0f, c.y - body - 3.0f - grow + 6.0f, (body + 3.0f + grow) * 2.0f, (body + 3.0f + grow) * 2.0f);
         }
-        const float collar = body + 3.0f;                                         // silver collar
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2f5fa), c.x - collar * 0.5f, c.y - collar,
-                                                 juce::Colour (0xff6c7584), c.x + collar * 0.5f, c.y + collar, false));
+        const float collar = body + 3.5f;                                         // machined collar: light from the top-left, shade bottom-right
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffbfcff), c.x - collar * 0.7f, c.y - collar * 0.9f,
+                                                 juce::Colour (0xff4f5868), c.x + collar * 0.7f, c.y + collar * 0.9f, false));
         g.fillEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f);
-        g.setColour (juce::Colour (0xff2c3340));
-        g.drawEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f, 1.0f);
+        g.setColour (juce::Colour (0xff1c222d));
+        g.drawEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f, 1.2f);
+        if (collar > 14.0f)                                                       // fine knurling around the edge
+        {
+            const int ridges = 40;
+            for (int i = 0; i < ridges; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * (float) i / (float) ridges;
+                const float shade = 0.5f + 0.5f * std::cos (a + 0.8f);               // ridges facing the light are brighter
+                g.setColour (juce::Colour (0xff2b323f).withAlpha (0.35f + 0.25f * (1.0f - shade)));
+                g.drawLine (c.x + std::sin (a) * (collar - 2.2f), c.y - std::cos (a) * (collar - 2.2f),
+                            c.x + std::sin (a) * (collar - 0.4f), c.y - std::cos (a) * (collar - 0.4f), 0.9f);
+            }
+        }
 
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4b566a), c.x - body * 0.45f, c.y - body * 0.75f,        // glossy black cap
-                                                 juce::Colour (0xff04070c), c.x + body * 0.55f, c.y + body * 0.95f, true));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff59657c), c.x - body * 0.50f, c.y - body * 0.80f,        // glossy black dome
+                                                 juce::Colour (0xff020407), c.x + body * 0.60f, c.y + body * 1.00f, true));
         g.fillEllipse (c.x - body, c.y - body, body * 2.0f, body * 2.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.12f));                     // inner step on the cap, like the screenshot's knobs
-        g.drawEllipse (c.x - body * 0.80f, c.y - body * 0.80f, body * 1.60f, body * 1.60f, 1.0f);
-        juce::Path gloss;
-        gloss.addCentredArc (c.x, c.y, body * 0.88f, body * 0.88f, 0.0f, -2.5f, -0.9f, true);
-        g.setColour (juce::Colours::white.withAlpha (0.26f));
-        g.strokePath (gloss, juce::PathStrokeType (body * 0.14f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (blue.withAlpha (0.20f));                                     // blue light bouncing off the panel along the lower rim
+        { juce::Path rim; rim.addCentredArc (c.x, c.y, body * 0.93f, body * 0.93f, 0.0f, 1.9f, 4.4f, true);
+          g.strokePath (rim, juce::PathStrokeType (body * 0.10f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }
+        g.setColour (juce::Colours::white.withAlpha (0.10f));                     // shallow dish in the cap
+        g.drawEllipse (c.x - body * 0.78f, c.y - body * 0.78f, body * 1.56f, body * 1.56f, 1.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.35f), c.x, c.y - body * 0.7f,
+                                                 juce::Colours::white.withAlpha (0.07f), c.x, c.y + body * 0.7f, false));
+        g.fillEllipse (c.x - body * 0.66f, c.y - body * 0.66f, body * 1.32f, body * 1.32f);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.55f), c.x - body * 0.35f, c.y - body * 0.62f,   // specular highlight
+                                                 juce::Colours::transparentWhite, c.x - body * 0.05f, c.y - body * 0.20f, false));
+        g.fillEllipse (c.x - body * 0.62f, c.y - body * 0.84f, body * 0.95f, body * 0.50f);
 
         juce::Path ptr;                                                           // pointer: bright blue-white line from the rim toward the centre
         ptr.addRoundedRectangle (-1.8f, -body + 3.0f, 3.6f, body * 0.58f, 1.8f);
@@ -182,16 +200,26 @@ public:
         using namespace psycol;
         auto r = b.getLocalBounds().toFloat().reduced (1.0f);
         const bool on = b.getToggleState() || down;
-        auto top = on ? blueDark.darker (0.4f) : juce::Colour (0xff2b3445);
-        auto bot = on ? blueDark                : juce::Colour (0xff0a0e16);
+        auto top = on ? blueDark.darker (0.5f) : juce::Colour (0xff3a4659);
+        auto bot = on ? blueDark                : juce::Colour (0xff070a11);
         if (hover && ! on) { top = top.brighter (0.15f); bot = bot.brighter (0.1f); }
-        if (! on) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r.translated (0.0f, 1.5f), 4.0f); }   // drop shadow
+        if (! on)                                                                                        // raised: layered drop shadow
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.20f)); g.fillRoundedRectangle (r.translated (0.0f, 3.0f), 5.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r.translated (0.0f, 1.6f), 5.0f);
+        }
         g.setGradientFill (juce::ColourGradient (top, 0.0f, r.getY(), bot, 0.0f, r.getBottom(), false));
-        g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (juce::Colours::white.withAlpha (on ? 0.05f : 0.18f));                                                           // top bevel highlight
-        g.drawLine (r.getX() + 4.0f, r.getY() + 1.0f, r.getRight() - 4.0f, r.getY() + 1.0f, 1.0f);
+        g.fillRoundedRectangle (r, 5.0f);
+        auto gloss = r.reduced (1.5f).withHeight (r.getHeight() * 0.48f);                                // glossy upper half
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (on ? 0.04f : 0.17f), 0.0f, gloss.getY(),
+                                                 juce::Colours::white.withAlpha (0.0f), 0.0f, gloss.getBottom(), false));
+        g.fillRoundedRectangle (gloss, 4.0f);
+        g.setColour (juce::Colours::white.withAlpha (on ? 0.08f : 0.30f));                               // bright top edge
+        g.drawLine (r.getX() + 5.0f, r.getY() + 1.0f, r.getRight() - 5.0f, r.getY() + 1.0f, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));                                            // dark bottom edge
+        g.drawLine (r.getX() + 5.0f, r.getBottom() - 0.6f, r.getRight() - 5.0f, r.getBottom() - 0.6f, 1.2f);
         g.setColour (on || hover ? blue : silverEdge);
-        g.drawRoundedRectangle (r, 4.0f, on ? 1.6f : 1.2f);
+        g.drawRoundedRectangle (r, 5.0f, on ? 1.6f : 1.2f);
     }
 
     void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override
@@ -200,6 +228,10 @@ public:
         auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h).reduced (0.5f);
         g.setColour (panelDeep);
         g.fillRoundedRectangle (r, 4.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.55f), 0.0f, r.getY(), juce::Colours::transparentBlack, 0.0f, r.getY() + 9.0f, false));   // inset: shadow along the top
+        g.fillRoundedRectangle (r, 4.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.14f));
+        g.drawLine (r.getX() + 4.0f, r.getBottom() - 0.8f, r.getRight() - 4.0f, r.getBottom() - 0.8f, 1.0f);
         g.setColour (box.hasKeyboardFocus (true) ? blue : silverEdge);
         g.drawRoundedRectangle (r, 4.0f, 1.2f);
         juce::Path arrow;
