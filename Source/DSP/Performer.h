@@ -48,7 +48,7 @@ public:
     void prepare (double sr) { fs = sr; synth.prepare (sr); reset(); }
     void reset()
     {
-        synth.reset(); sequencer.reset(); held.clear(); modWheel = pitchBend = 0.0f; keyRun = wasKeyActive = false;
+        synth.reset(); sequencer.reset(); held.clear(); modWheel = pitchBend = 0.0f; keyRun = wasKeyActive = wasKeyRun = false;
         internalPpq = 0.0; arpPpq = 0.0; arp.reset(); wasArpOn = wasArpLatch = wasArpActive = false; arpOn = false;
         wasPreview = wasHostClock = wasHostPlaying = false; noteOnCount = 0; step = -1;
     }
@@ -79,6 +79,9 @@ public:
             if (! seqMode && held.empty()) synth.noteOff();
             step = -1;
         }
+        if (wasKeyRun && ! keyRun && ! c.arp.on && ! held.empty())        // dial moved SEQ -> EXT while a key is held: that key sounds as a plain note
+            synth.noteOn (held.back(), false, false);
+        wasKeyRun = keyRun;
         wasPreview = seqMode; wasHostClock = hostClock; wasHostPlaying = c.hostPlaying;
 
         // ---- arpeggiator on/off/latch changes ----
@@ -182,7 +185,7 @@ private:
     Arpeggiator arp; double arpPpq = 0.0;
     bool arpOn = false, arpLatch = false, wasArpOn = false, wasArpLatch = false, wasArpActive = false;
     float modWheel = 0.0f, pitchBend = 0.0f;
-    bool keyRun = false, wasKeyActive = false;
+    bool keyRun = false, wasKeyActive = false, wasKeyRun = false;
     bool wasPreview = false, wasHostClock = false, wasHostPlaying = false;
     int noteOnCount = 0, step = -1;
 };

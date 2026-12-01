@@ -120,6 +120,13 @@ int main()
       CHECK (std::fabs (a.p.lastBpm() - 60.0) < 0.01 && std::fabs (b.p.lastBpm() - 180.0) < 0.01, "slider tempo is used when HOST BPM is off");
       CHECK (std::fabs (c.p.lastBpm() - 120.0) < 0.01, "host tempo is used when HOST BPM is on"); }
 
+    printf ("12) dial moved SEQ -> EXT while a key is held  ->  that key keeps sounding as a plain note\n");
+    { Sim s; s.keySeq = true; s.pat.loadText ("C - - - - - - - - - - - - - - -"); s.run (0.3, false, false, { { 0, Sim::on (43) } });
+      s.keySeq = false; size_t a = s.out.size(); s.run (0.6, false, false, {});
+      double f = estimateFreq (s.out, 44100, a + 4000, s.out.size());
+      printf ("  measured %.1f Hz\n", f);
+      CHECK (s.rms (a + 4000, s.out.size()) > 0.02 && std::fabs (f - 98.0) < 4.0, "held G2 plays as a note after switching to EXT"); }
+
     printf ("%s (%d problems)\n", bad ? "FAILED" : "ALL OK", bad);
     return bad;
 }
