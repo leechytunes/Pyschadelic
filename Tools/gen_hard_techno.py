@@ -1,4 +1,5 @@
 # Rebuilds ONLY presets 100..119 (the "Dark Acid" folder) inside Source/Presets.cpp. Other presets are left untouched.
+# NOTE: presets 0-19 and 100-119 were voiced afterwards by Tools/voice_phoscyon_style.py - do not re-run this generator over them unless you re-run that too.
 # usage: python3 Tools/gen_hard_techno.py [calib.json]      (calib.json = output of Tests/preset_calibrate)
 import random, math, json, re, sys
 rnd = random.Random(150150); U = rnd.uniform
