@@ -82,7 +82,7 @@ Layout: `Source/DSP` pure C++ engine, `Source/UI` look and widgets, `Tools/gen_p
 
 
 ## Playing the pattern from a MIDI keyboard
-Turn the **PLAY MODE** dial (bottom right, next to the arpeggiator) to **SEQ**. Hold a key and the pattern plays, transposed to that key (C2 plays it as written); let go and it stops. **EXT** (the default) makes keys and MIDI clips play notes as normal, and **ARP** turns held notes into an arpeggio.
+Turn the **PLAY MODE** dial (the big dial at the left, under the OSC buttons) to **SEQ**. Hold a key and the pattern plays, transposed to that key (C2 plays it as written); let go and it stops. **EXT** (the default) makes keys and MIDI clips play notes as normal, and **ARP** turns held notes into an arpeggio.
 
 ## Tempo
 By default the pattern follows your DAW's project tempo (**HOST BPM** on). Turn HOST BPM off and the **TEMPO** slider sets the speed instead, even inside a DAW.
@@ -91,4 +91,4 @@ By default the pattern follows your DAW's project tempo (**HOST BPM** on). Turn 
 Every knob and button has a plain-English hover hint (rest the mouse on it). A quick-start card appears the first time the plugin opens, and SETTINGS has a Quick-start guide item to show it again.
 
 ## Layout
-The window is arranged top to bottom: preset bar; synth knobs (oscillator, filter, envelope) with the LFO; PLAY MODE dial, arpeggiator, distortion and output; filter display and effects; then the sequencer with the pattern grid on the left, edit controls in the middle and COPY / PASTE / CLEAR / PLAY on the right.
+The window is arranged top to bottom: preset bar; OSC wave buttons, oscillator, filter (with its response display), envelope and distortion; the PLAY MODE dial on the left beside EQ, chorus, delay and reverb; LFO, limiter / output and the arpeggiator; then the sequencer (buttons along the top, sliders, pattern grid, pattern tools) and the test keyboard along the bottom.

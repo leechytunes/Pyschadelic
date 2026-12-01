@@ -12,13 +12,13 @@ namespace psycol
     inline const juce::Colour silverEdge { 0xff5d6674 };   // bezels / outlines
     inline const juce::Colour ink        { 0xff0a0d14 };   // text on silver
     inline const juce::Colour inkDim     { 0xff2c3441 };   // small labels on silver
-    inline const juce::Colour blue       { 0xff4fc3f7 };   // space blue (primary glow)
-    inline const juce::Colour blueDark   { 0xff1f78b4 };   // deep space blue
-    inline const juce::Colour blueMid    { 0xff2fa0e0 };
+    inline const juce::Colour blue       { 0xff3d8bff };   // space blue (primary glow)
+    inline const juce::Colour blueDark   { 0xff12388a };   // deep space blue
+    inline const juce::Colour blueMid    { 0xff2563d6 };
     inline const juce::Colour text       { 0xffe3e8f0 };   // light text on black screens
     inline const juce::Colour dim        { 0xff7b8696 };   // dim text on black screens
-    inline const juce::Colour accentCol  { 0xffdcf6ff };   // accent steps (ice white-blue)
-    inline const juce::Colour slideCol   { 0xff6df5e0 };   // slide steps (cyan)
+    inline const juce::Colour accentCol  { 0xffd6e6ff };   // accent steps (ice white-blue)
+    inline const juce::Colour slideCol   { 0xff22d6ff };   // slide steps (cyan)
 }
 
 class PsyLookAndFeel : public juce::LookAndFeel_V4
@@ -148,7 +148,7 @@ public:
         ptr.applyTransform (juce::AffineTransform::rotation (angle).translated (c.x, c.y));
         g.setColour (blue.withAlpha (0.35f * (1.0f + glow)));
         g.strokePath (ptr, juce::PathStrokeType (4.5f));
-        g.setColour (juce::Colour (0xfff0fbff));
+        g.setColour (juce::Colour (0xffeaf3ff));
         g.fillPath (ptr);
     }
 
