@@ -202,7 +202,7 @@ public:
 
         // the three positions
         static const char* names[3] = { "EXT", "SEQ", "ARP" };
-        g.setFont (PsyLookAndFeel::mono (11.0f, true));
+        g.setFont (PsyLookAndFeel::mono (13.0f, true));
         for (int i = 0; i < 3; ++i)
         {
             const float ang = angleOf (i), lr = r + 14.0f;
@@ -231,8 +231,8 @@ private:
     static float angleOf (int i) { return juce::degreesToRadians (-52.0f + 52.0f * (float) i); }
     juce::Rectangle<float> dialArea() const
     {
-        auto b = getLocalBounds().toFloat().withTrimmedBottom (15.0f).withTrimmedTop (20.0f);
-        const float s = juce::jmin (b.getWidth() - 60.0f, b.getHeight());
+        auto b = getLocalBounds().toFloat().withTrimmedBottom (15.0f).withTrimmedTop (22.0f);
+        const float s = juce::jmin (b.getWidth() - 74.0f, b.getHeight() - 2.0f);
         return juce::Rectangle<float> (s, s).withCentre (b.getCentre());
     }
     void set (int i) { attach.setValueAsCompleteGesture ((float) juce::jlimit (0, 2, i)); }

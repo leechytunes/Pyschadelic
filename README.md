@@ -89,3 +89,6 @@ By default the pattern follows your DAW's project tempo (**HOST BPM** on). Turn 
 
 ## Built for beginners
 Every knob and button has a plain-English hover hint (rest the mouse on it). A quick-start card appears the first time the plugin opens, and SETTINGS has a Quick-start guide item to show it again.
+
+## Layout
+The window is arranged top to bottom: preset bar; synth knobs (oscillator, filter, envelope) with the LFO; PLAY MODE dial, arpeggiator, distortion and output; filter display and effects; then the sequencer with the pattern grid on the left, edit controls in the middle and COPY / PASTE / CLEAR / PLAY on the right.

@@ -16,7 +16,7 @@ public:
     void resized() override;
     bool keyPressed (const juce::KeyPress&) override;
 
-    static constexpr int kBaseW = 1440, kBaseH = 960;
+    static constexpr int kBaseW = 1440, kBaseH = 1000;
 
 private:
     struct Canvas : public juce::Component
@@ -49,7 +49,7 @@ private:
     Section secOsc { "OSCILLATOR" }, secFilter { "FILTER" }, secEnv { "ENVELOPE" },
             secDist { "DISTORTION" }, secEq { "EQ" }, secChorus { "CHORUS" },
             secDelay { "DELAY" }, secReverb { "REVERB" }, secOut { "LIMITER & OUTPUT" },
-            secLfo { "LFO" }, secArp { "PLAY MODE + ARP" },
+            secLfo { "LFO" }, secArp { "ARPEGGIATOR" }, secMode { "PLAY MODE" }, secView { "FILTER RESPONSE" },
             secSeq { "SEQUENCER", false };
 
     ChoiceBox wave;  Knob tune, sub;

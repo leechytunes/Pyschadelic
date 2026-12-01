@@ -32,7 +32,8 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
 
     // ---- panels --------------------------------------------------------------------------------
     secOsc.addChild (wave); secOsc.addChild (tune); secOsc.addChild (sub);
-    secFilter.addChild (cutoff); secFilter.addChild (res); secFilter.addChild (filterDisplay, 2.2f);
+    secFilter.addChild (cutoff); secFilter.addChild (res);
+    secView.addChild (filterDisplay);  secMode.addChild (playMode);
     secEnv.addChild (envmod); secEnv.addChild (decay); secEnv.addChild (accent); secEnv.addChild (slide);
     secDist.addChild (distModel, 1.5f); secDist.addChild (drive); secDist.addChild (distLowCut); secDist.addChild (distTone); secDist.addChild (distMix);
     secEq.addChild (eqLow); secEq.addChild (eqMid); secEq.addChild (eqMidHz); secEq.addChild (eqHigh);
@@ -41,11 +42,11 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     secReverb.addChild (revSize); secReverb.addChild (revDamp); secReverb.addChild (revMix);
     secOut.addChild (level); secOut.addChild (limOn, 1.1f); secOut.addChild (limGain); secOut.addChild (limCeil);
 
-    allSections = { &secOsc, &secFilter, &secEnv, &secDist, &secEq, &secChorus, &secDelay, &secReverb, &secOut, &secLfo, &secArp, &secSeq };
+    allSections = { &secOsc, &secFilter, &secEnv, &secDist, &secEq, &secChorus, &secDelay, &secReverb, &secOut, &secLfo, &secArp, &secMode, &secView, &secSeq };
     for (auto* s : allSections) content.addAndMakeVisible (s);
 
     secLfo.addChild (lfoShape, 1.1f); secLfo.addChild (lfoSync, 1.1f); secLfo.addChild (lfoRate); secLfo.addChild (lfoTarget, 1.2f); secLfo.addChild (lfoDepth);
-    secArp.addChild (playMode, 1.9f); secArp.addChild (arpMode, 1.4f); secArp.addChild (arpRate, 1.1f); secArp.addChild (arpOct);
+    secArp.addChild (arpMode, 1.4f); secArp.addChild (arpRate, 1.1f); secArp.addChild (arpOct);
     secArp.addChild (arpGate); secArp.addChild (arpAccent, 1.4f); secArp.addChild (arpSlide, 1.4f); secArp.addChild (arpLatch, 1.0f);
 
     for (auto* l : { &toolsLabel, &keysLabel })
@@ -568,19 +569,66 @@ void PsychedelicEditor::layoutContent()
     r.removeFromTop (8);
 
     // ---- rows of panels -----------------------------------------------------------------------------
-    const int rowH = 140, gap = 8;
-    auto row1 = r.removeFromTop (rowH);  r.removeFromTop (gap);
-    auto row2 = r.removeFromTop (rowH);  r.removeFromTop (gap);
-    auto row3 = r.removeFromTop (rowH);  r.removeFromTop (gap);
-    layoutRow (row1, { { &secOsc, 3.2f }, { &secFilter, 4.9f }, { &secEnv, 4.2f }, { &secDist, 6.2f } });
-    layoutRow (row2, { { &secEq, 4.0f }, { &secChorus, 3.0f }, { &secDelay, 4.6f }, { &secReverb, 3.0f }, { &secOut, 5.2f } });
-    layoutRow (row3, { { &secLfo, 5.2f }, { &secArp, 9.0f } });
+    const int gap = 8;
+    auto row1 = r.removeFromTop (140);  r.removeFromTop (gap);       // synth knobs + LFO
+    auto row2 = r.removeFromTop (168);  r.removeFromTop (gap);       // play mode dial, arpeggiator, distortion, output
+    auto row3 = r.removeFromTop (146);  r.removeFromTop (gap);       // filter display + effects
+    layoutRow (row1, { { &secOsc, 3.0f }, { &secFilter, 2.0f }, { &secEnv, 4.0f }, { &secLfo, 5.4f } });
+    layoutRow (row2, { { &secMode, 2.3f }, { &secArp, 7.1f }, { &secDist, 5.1f }, { &secOut, 4.0f } });
+    layoutRow (row3, { { &secView, 3.6f }, { &secEq, 3.8f }, { &secChorus, 2.8f }, { &secDelay, 4.2f }, { &secReverb, 2.8f } });
 
-    // ---- sequencer panel -----------------------------------------------------------------------------
+    // ---- sequencer panel: pattern grid on the left, edit controls in the middle, big buttons on the right ----------------
     secSeq.setBounds (r);
     auto inner = r.withTrimmedTop (26).reduced (10, 4);
+    auto right = inner.removeFromRight (212);   inner.removeFromRight (10);
+    auto mid   = inner.removeFromRight (262);   inner.removeFromRight (10);
 
-    struct Slot { juce::Component* c; float w; bool button; };
+    // right column: COPY / PASTE / CLEAR, then PLAY, AUTO-PLAY / UNDO, the MIDI drag pad
+    {
+        auto top = right.removeFromTop (50);
+        const int w3 = (top.getWidth() - 12) / 3;
+        copyBtn.setBounds (top.removeFromLeft (w3));  top.removeFromLeft (6);
+        pasteBtn.setBounds (top.removeFromLeft (w3)); top.removeFromLeft (6);
+        clearBtn.setBounds (top);
+        right.removeFromTop (8);
+        playBtn.setBounds (right.removeFromTop (48));  right.removeFromTop (6);
+        auto two = right.removeFromTop (30);
+        autoBtn.setBounds (two.removeFromLeft (two.getWidth() / 2 - 3)); two.removeFromLeft (6);
+        undoBtn.setBounds (two);
+        right.removeFromTop (8);
+        midiPad.setBounds (right.removeFromTop (52));  right.removeFromTop (6);
+        saveMidiBtn.setBounds (right.removeFromTop (30));  right.removeFromTop (6);
+        midiLed.setBounds (right.removeFromTop (26));
+    }
+
+    // middle column: TEMPO / LENGTH / SWING / GATE / TRANSPOSE (two across), RANDOMISE, STEP / PIANO
+    {
+        auto place2 = [] (juce::Rectangle<int> row, juce::Component& a, juce::Component& b)
+        {
+            const int w = row.getWidth() / 2;
+            a.setBounds (row.removeFromLeft (w).reduced (3, 0));
+            b.setBounds (row.reduced (3, 0));
+        };
+        auto r1 = mid.removeFromTop (40);
+        tempo.setBounds (r1.removeFromLeft (r1.getWidth() / 2).reduced (3, 0));
+        syncBtn.setBounds (r1.reduced (3, 0).withSizeKeepingCentre (r1.getWidth() - 6, 26).translated (0, 6));
+        place2 (mid.removeFromTop (40), seqLen, swing);
+        place2 (mid.removeFromTop (40), gate, transpose);
+        mid.removeFromTop (8);
+        rndBtn.setBounds (mid.removeFromTop (34));  mid.removeFromTop (4);
+        auto rr = mid.removeFromTop (30);
+        const int w3 = (rr.getWidth() - 8) / 3;
+        rndSound.setBounds (rr.removeFromLeft (w3));   rr.removeFromLeft (4);
+        rndPattern.setBounds (rr.removeFromLeft (w3)); rr.removeFromLeft (4);
+        rndBoth.setBounds (rr);
+        mid.removeFromTop (8);
+        auto vv = mid.removeFromTop (30);
+        stepBtn.setBounds (vv.removeFromLeft (vv.getWidth() / 2 - 2)); vv.removeFromLeft (4);
+        pianoBtn.setBounds (vv);
+    }
+
+    // left column: pattern editor, pattern tools strip, test keyboard
+    struct Slot { juce::Component* c; float w; };
     auto placeRow = [] (juce::Rectangle<int> area, std::initializer_list<Slot> slots)
     {
         float total = 0.0f;
@@ -591,34 +639,20 @@ void PsychedelicEditor::layoutContent()
         {
             const int w = juce::roundToInt (unit * s.w);
             juce::Rectangle<int> b ((int) x, area.getY(), w, area.getHeight());
-            s.c->setBounds (s.button ? b.withSizeKeepingCentre (b.getWidth() - 6, 26) : b.reduced (2, 0));
+            s.c->setBounds (b.withSizeKeepingCentre (b.getWidth() - 4, 26));
             x += unit * s.w;
         }
     };
-    placeRow (inner.removeFromTop (38), { { &playBtn, 1.5f, true }, { &autoBtn, 1.1f, true }, { &syncBtn, 1.0f, true }, { &tempo, 1.2f, false }, { &seqLen, 1.2f, false }, { &swing, 1.2f, false },
-                                          { &gate, 1.2f, false }, { &transpose, 1.2f, false }, { &stepBtn, 0.8f, true },
-                                          { &pianoBtn, 0.8f, true }, { &clearBtn, 0.8f, true } });
-    inner.removeFromTop (2);
-    placeRow (inner.removeFromTop (34), { { &rndBtn, 1.5f, true }, { &rndSound, 0.9f, true }, { &rndPattern, 1.0f, true }, { &rndBoth, 0.8f, true },
-                                          { &midiPad, 1.4f, true }, { &saveMidiBtn, 1.1f, true }, { &midiLed, 1.0f, false } });
-    inner.removeFromTop (4);
-
-    // pattern tools strip
-    {
-        auto strip = inner.removeFromTop (30);
-        toolsLabel.setBounds (strip.removeFromLeft (110));
-        placeRow (strip, { { &rotL, 0.9f, true }, { &rotR, 0.9f, true }, { &octDn, 0.9f, true }, { &octUp, 0.9f, true }, { &semiDn, 0.9f, true }, { &semiUp, 0.9f, true },
-                           { &revBtn, 1.0f, true }, { &invBtn, 0.95f, true }, { &dblBtn, 0.6f, true }, { &halfBtn, 0.6f, true }, { &mutBtn, 1.0f, true },
-                           { &copyBtn, 0.85f, true }, { &pasteBtn, 0.85f, true }, { &undoBtn, 0.85f, true } });
-        inner.removeFromTop (4);
-    }
-
-    // test keys along the bottom
     {
         auto keys = inner.removeFromBottom (56);
-        keysLabel.setBounds (keys.removeFromLeft (110));
-        keyboard.setKeyWidth ((float) keys.getWidth() / 36.0f);        // 61 keys (C1..C6) -> about 36 white keys visible
+        keysLabel.setBounds (keys.removeFromLeft (84));
+        keyboard.setKeyWidth ((float) keys.getWidth() / 28.0f);        // about 28 white keys visible in the narrower column
         keyboard.setBounds (keys);
+        inner.removeFromBottom (4);
+        auto strip = inner.removeFromBottom (30);
+        toolsLabel.setBounds (strip.removeFromLeft (84));
+        placeRow (strip, { { &rotL, 0.9f }, { &rotR, 0.9f }, { &octDn, 0.9f }, { &octUp, 0.9f }, { &semiDn, 0.9f }, { &semiUp, 0.9f },
+                           { &revBtn, 1.2f }, { &invBtn, 1.1f }, { &dblBtn, 0.7f }, { &halfBtn, 0.7f }, { &mutBtn, 1.2f } });
         inner.removeFromBottom (4);
     }
     patternEditor.setBounds (inner);
