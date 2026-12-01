@@ -44,5 +44,7 @@ if [ -n "$NOTARY_PROFILE" ]; then
 fi
 
 echo ""
+ZIP="$(dirname "$OUT")/Psychedelic-Mac-Installer.zip"
+rm -f "$ZIP"; (cd "$(dirname "$OUT")" && zip -q "$ZIP" "$(basename "$OUT")")
 echo "DONE:  $OUT"
-echo "Zip it before uploading:  cd ~/Desktop && zip Psychedelic-Installer.zip Psychedelic-Installer.pkg"
+echo "Ready to upload:  $ZIP"

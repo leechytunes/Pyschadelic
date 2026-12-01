@@ -93,6 +93,9 @@ private:
     // header
     MushroomLogo logo;
     ScopeDisplay scope;
+    juce::TooltipWindow tooltipWindow { this, 450 };            // hover hints on every control
+    void applyTips();
+    void showQuickStart();
     juce::TextButton presetBtn { "SELECT PRESET" }, prevBtn { "<" }, nextBtn { ">" }, saveBtn { "SAVE" }, settingsBtn { "SETTINGS" };
     juce::Array<juce::File> userFiles;
     int scalePct = 100;

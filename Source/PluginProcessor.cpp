@@ -546,6 +546,7 @@ void PsychedelicProcessor::loadSettings()
         const int pct = xml->getIntAttribute ("guiScale", 100);
         guiScalePercent = (pct == 75 || pct == 50 || pct == 25) ? pct : 100;
         autoAudition.store (xml->getBoolAttribute ("autoAudition", true));
+        welcomeSeen.store (xml->getBoolAttribute ("welcomeSeen", false));
     }
 }
 
@@ -567,6 +568,7 @@ void PsychedelicProcessor::saveSettings() const
     juce::XmlElement xml ("PsychedelicSettings");
     if (! guiScaleAuto) xml.setAttribute ("guiScale", guiScalePercent);
     xml.setAttribute ("autoAudition", autoAudition.load());
+    xml.setAttribute ("welcomeSeen", welcomeSeen.load());
     auto f = settingsFile();
     f.getParentDirectory().createDirectory();
     f.replaceWithText (xml.toString());

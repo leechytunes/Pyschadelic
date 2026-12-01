@@ -102,6 +102,7 @@ public:
         label.setBounds (r.removeFromTop (15));
         slider.setBounds (r);
     }
+    void setTip (const juce::String& t) { slider.setTooltip (t); label.setTooltip (t); }
 private:
     void timerCallback() override                       // let the glow fade out after the knob stops moving
     {
@@ -138,6 +139,7 @@ public:
         label.setBounds (r.removeFromTop (15));
         box.setBounds (r.withSizeKeepingCentre (juce::jmin (r.getWidth() - 6, 110), 24));
     }
+    void setTip (const juce::String& t) { box.setTooltip (t); label.setTooltip (t); }
 private:
     juce::ComboBox box;
     juce::Label label;
@@ -154,6 +156,7 @@ public:
         attach = std::make_unique<APVTS::ButtonAttachment> (apvts, paramID, btn);
     }
     void resized() override { btn.setBounds (getLocalBounds().withSizeKeepingCentre (getWidth(), 24)); }
+    void setTip (const juce::String& t) { btn.setTooltip (t); }
 private:
     juce::ToggleButton btn;
     std::unique_ptr<APVTS::ButtonAttachment> attach;
@@ -181,6 +184,7 @@ public:
         label.setBounds (r.removeFromTop (14));
         slider.setBounds (r.reduced (3, 1));
     }
+    void setTip (const juce::String& t) { slider.setTooltip (t); label.setTooltip (t); }
 private:
     juce::Slider slider;
     juce::Label label;
@@ -249,7 +253,7 @@ private:
     std::unique_ptr<APVTS::SliderAttachment> attach;
 };
 
-class MidiDragPad : public juce::Component
+class MidiDragPad : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit MidiDragPad (PsychedelicProcessor& p) : proc (p)

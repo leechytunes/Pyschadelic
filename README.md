@@ -86,3 +86,6 @@ Turn on **KEYS = PATTERN** (sequencer panel). Hold a key and the pattern plays, 
 
 ## Tempo
 By default the pattern follows your DAW's project tempo (**HOST BPM** on). Turn HOST BPM off and the **TEMPO** slider sets the speed instead, even inside a DAW.
+
+## Built for beginners
+Every knob and button has a plain-English hover hint (rest the mouse on it). A quick-start card appears the first time the plugin opens, and SETTINGS has a Quick-start guide item to show it again.

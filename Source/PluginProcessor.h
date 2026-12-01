@@ -60,6 +60,8 @@ public:
 
     // AUTO-PLAY: pressing a preset or RANDOMISE starts the pattern audition right away (remembered between sessions).
     std::atomic<bool> autoAudition { true };
+    std::atomic<bool> welcomeSeen { false };      // the quick-start card is shown once, the first time the plugin opens
+    void markWelcomeSeen() { welcomeSeen.store (true); saveSettings(); }
     void startAudition()  { previewOn.store (true); }
     void setAutoAudition (bool on);
 

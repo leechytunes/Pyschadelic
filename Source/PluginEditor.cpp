@@ -172,8 +172,15 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     settingsBtn.onClick = [this] { showSettingsMenu(); };
 
     setResizable (false, false);
+    applyTips();
     applyGuiScale();
     startTimerHz (30);
+    if (! proc.welcomeSeen.load())                                  // first time ever: show the quick-start card once
+    {
+        proc.markWelcomeSeen();
+        juce::Component::SafePointer<PsychedelicEditor> safe (this);
+        juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->showQuickStart(); });
+    }
 }
 
 PsychedelicEditor::~PsychedelicEditor()
@@ -327,6 +334,76 @@ void PsychedelicEditor::saveUserPresetDialog()
                                 });
 }
 
+
+void PsychedelicEditor::applyTips()
+{
+    // plain-English hover hints (shown after resting the mouse on a control for half a second)
+    wave.setTip ("Oscillator shape. Saw is bright and buzzy (classic acid). Square is hollow and woody.");
+    tune.setTip ("Fine tune the whole sound up or down in semitones.");
+    sub.setTip ("Adds a deep note one octave below for extra weight.");
+    cutoff.setTip ("How open the filter is. Low = dark and muffled, high = bright. This is the main acid knob.");
+    res.setTip ("Resonance: the squelchy whistle at the filter cutoff. Turn it up for the classic 303 'wow'.");
+    envmod.setTip ("How far each note sweeps the filter open. More = more squelch on every note.");
+    decay.setTip ("How quickly the filter closes again after each note. Short = tight and plucky, long = open and sweeping.");
+    accent.setTip ("How hard accented notes hit (louder, brighter, snappier). Accents are the starred steps in your pattern.");
+    slide.setTip ("Glide time between notes that are linked with a slide. 303s use about 60 ms.");
+    distModel.setTip ("Pick the distortion flavour. Soft ones add warmth, harder ones add grit and bite.");
+    drive.setTip ("How hard the sound is pushed into the distortion.");
+    distTone.setTip ("Darkens or brightens the distortion. Turn down if it sounds harsh.");
+    distMix.setTip ("Blend between the clean sound and the distorted sound.");
+    eqLow.setTip ("Boost or cut the low end.");     eqMid.setTip ("Boost or cut the middle range chosen by MID HZ.");
+    eqMidHz.setTip ("Which middle frequency the MID knob affects.");  eqHigh.setTip ("Boost or cut the top end.");
+    chRate.setTip ("Chorus speed.");  chDepth.setTip ("Chorus depth.");  chMix.setTip ("How much chorus you hear. Zero = off.");
+    lfoShape.setTip ("The shape of the slow wobble (LFO).");  lfoSync.setTip ("Free = speed set by RATE. Other settings lock the wobble to your DAW's tempo.");
+    lfoRate.setTip ("How fast the wobble moves (when SYNC is Free).");  lfoTarget.setTip ("What the wobble moves: filter cutoff, resonance or pitch.");
+    lfoDepth.setTip ("How strongly the wobble affects its target. Zero = off.");
+    arpOn.setTip ("Arpeggiator: hold a chord and it plays the notes one by one in rhythm.");
+    arpMode.setTip ("Order the arpeggiator plays the held notes in.");  arpRate.setTip ("Speed of the arpeggiator.");
+    arpOct.setTip ("How many octaves the arpeggio climbs.");  arpGate.setTip ("How long each arp note is held.");
+    arpAccent.setTip ("When the arpeggiator adds accents.");  arpSlide.setTip ("When the arpeggiator slides between notes.");
+    arpLatch.setTip ("Keeps the arpeggio playing after you let go of the keys.");
+    dlySync.setTip ("Free = use TIME. Other settings lock the echoes to your DAW's tempo.");  dlyTime.setTip ("Echo time (when SYNC is Free).");
+    dlyFb.setTip ("How many times the echo repeats.");  dlyMix.setTip ("How much echo you hear. Zero = off.");
+    revSize.setTip ("Size of the reverb room.");  revDamp.setTip ("Higher = darker, softer reverb tail.");  revMix.setTip ("How much reverb you hear. Zero = off.");
+    level.setTip ("Overall volume of the plugin.");
+    limOn.setTip ("Safety limiter. Keeps loud sounds from clipping. Leave on unless you have a reason.");
+    limGain.setTip ("Pushes the sound louder into the limiter for a thicker, punchier level.");  limCeil.setTip ("The loudest level the plugin will output.");
+    tempo.setTip ("Pattern speed. Only used when HOST BPM is off.");
+    seqLen.setTip ("How many steps the pattern has before it loops (1 to 16).");
+    swing.setTip ("Pushes every second step late for a shuffled, groovy feel.");
+    gate.setTip ("How long each note rings before it is cut.");
+    transpose.setTip ("Move the whole pattern up or down in semitones.");
+    playBtn.setTooltip ("Hear the pattern inside the plugin. Press again (or the space bar) to stop. Your DAW's play button does not start this.");
+    autoBtn.setTooltip ("ON: the pattern starts playing by itself whenever you pick a preset or press RANDOMISE.");
+    stepBtn.setTooltip ("Edit the pattern as 16 steps: click to set notes, accents and slides.");
+    pianoBtn.setTooltip ("Edit the pattern on a piano-roll grid.");
+    clearBtn.setTooltip ("Empty the pattern (UNDO brings it back).");
+    rndBtn.setTooltip ("Make something new. Use SOUND, PATTERN or BOTH to choose what changes.");
+    rndSound.setTooltip ("RANDOMISE changes the sound only.");  rndPattern.setTooltip ("RANDOMISE changes the pattern only.");  rndBoth.setTooltip ("RANDOMISE changes the sound and the pattern.");
+    midiPad.setTooltip ("Drag this onto a MIDI track in your DAW to drop the pattern in as a MIDI clip.");
+    saveMidiBtn.setTooltip ("Save the pattern as a .mid file you can import anywhere.");
+    undoBtn.setTooltip ("Undo the last pattern change.");  copyBtn.setTooltip ("Copy the pattern.");  pasteBtn.setTooltip ("Paste a copied pattern.");
+    mutBtn.setTooltip ("Make small random changes to the pattern.");  revBtn.setTooltip ("Play the pattern backwards.");  invBtn.setTooltip ("Flip the melody upside down.");
+    dblBtn.setTooltip ("Double the pattern length by repeating it.");  halfBtn.setTooltip ("Halve the pattern length.");
+    presetBtn.setTooltip ("Choose from 120 factory sounds and your saved sounds.");
+    prevBtn.setTooltip ("Previous preset.");  nextBtn.setTooltip ("Next preset.");
+    saveBtn.setTooltip ("Save your current sound as a preset of your own.");
+    settingsBtn.setTooltip ("Window size, auto-play and the quick-start guide.");
+    abA.setTooltip ("Sound A. Switch between A and B to compare two versions of a sound.");
+    abB.setTooltip ("Sound B. Switch between A and B to compare two versions of a sound.");
+}
+
+void PsychedelicEditor::showQuickStart()
+{
+    juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, "Welcome to Psychedelic",
+        "1.  Pick a sound with the SELECT PRESET button (or the < > arrows). The pattern starts playing by itself.\n\n"
+        "2.  Turn the CUTOFF and RESO knobs while it plays. That is the acid sound.\n\n"
+        "3.  Click the steps in the pattern to change notes. A star is an accent, a tilde is a slide. RANDOMISE makes new ideas.\n\n"
+        "4.  Happy with it? Drag the DRAG MIDI pad onto a MIDI track in your DAW.\n\n"
+        "5.  To play the pattern from a MIDI keyboard, switch on KEYS = PATTERN.\n\n"
+        "Rest your mouse on any control for a hint. You can reopen this guide any time from SETTINGS.");
+}
+
 // ---------------------------------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------------------------------
@@ -339,6 +416,7 @@ void PsychedelicEditor::showSettingsMenu()
     m.addSeparator();
     m.addItem (3001, "Auto-play pattern when choosing a preset / randomising", true, proc.autoAudition.load());
     m.addItem (2001, "Open user preset folder...");
+    m.addItem (4001, "Quick-start guide...");
 
     juce::Component::SafePointer<PsychedelicEditor> safe (this);
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn),
@@ -350,6 +428,7 @@ void PsychedelicEditor::showSettingsMenu()
                              safe->proc.setAutoAudition (! safe->proc.autoAudition.load());
                              safe->autoBtn.setToggleState (safe->proc.autoAudition.load(), juce::dontSendNotification);
                          }
+                         else if (result == 4001) safe->showQuickStart();
                          else if (result == 2001)
                          {
                              auto dir = PsychedelicProcessor::getUserPresetFolder();
