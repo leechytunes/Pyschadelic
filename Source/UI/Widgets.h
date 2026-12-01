@@ -160,6 +160,54 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------
+// WAVE strip: two big lit buttons (saw / square) stacked in the narrow OSC panel
+class WaveStrip : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    WaveStrip (APVTS& apvts, const juce::String& paramID)
+        : attach (*apvts.getParameter (paramID), [this] (float v) { index = juce::jlimit (0, 1, juce::roundToInt (v)); repaint(); })
+    {
+        attach.sendInitialUpdate();
+    }
+    void paint (juce::Graphics& g) override
+    {
+        using namespace psycol;
+        for (int i = 0; i < 2; ++i)
+        {
+            auto b = cell (i);
+            const bool on = (i == index);
+            g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (b.translated (0.0f, 2.0f), 4.0f);
+            g.setGradientFill (on ? juce::ColourGradient (juce::Colour (0xff1c2a52), 0.0f, b.getY(), juce::Colour (0xff070b18), 0.0f, b.getBottom(), false)
+                                  : juce::ColourGradient (silverHi, 0.0f, b.getY(), silverEdge, 0.0f, b.getBottom(), false));
+            g.fillRoundedRectangle (b, 4.0f);
+            g.setColour (on ? blue : silverEdge); g.drawRoundedRectangle (b, 4.0f, on ? 1.6f : 1.0f);
+            if (on) { g.setColour (blue.withAlpha (0.25f)); g.drawRoundedRectangle (b.expanded (1.5f), 5.0f, 2.0f); }
+            g.setColour (on ? juce::Colour (0xffbfe0ff) : inkDim);
+            juce::Path p;
+            auto a = b.reduced (b.getWidth() * 0.22f, b.getHeight() * 0.26f);
+            if (i == 0) { p.startNewSubPath (a.getX(), a.getBottom()); p.lineTo (a.getRight(), a.getY()); p.lineTo (a.getRight(), a.getBottom()); }
+            else        { p.startNewSubPath (a.getX(), a.getBottom()); p.lineTo (a.getX(), a.getY()); p.lineTo (a.getCentreX(), a.getY());
+                          p.lineTo (a.getCentreX(), a.getBottom()); p.lineTo (a.getRight(), a.getBottom()); }
+            g.strokePath (p, juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+    }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        for (int i = 0; i < 2; ++i) if (cell (i).contains (e.position)) attach.setValueAsCompleteGesture ((float) i);
+    }
+    void setTip (const juce::String& t) { setTooltip (t); }
+private:
+    juce::Rectangle<float> cell (int i) const
+    {
+        auto b = getLocalBounds().toFloat().reduced (8.0f, 2.0f);
+        const float h = (b.getHeight() - 8.0f) * 0.5f;
+        return { b.getX(), b.getY() + (float) i * (h + 8.0f), b.getWidth(), h };
+    }
+    int index = 0;
+    juce::ParameterAttachment attach;
+};
+
+// ---------------------------------------------------------------------------------------
 // PLAY MODE dial: a three-position selector, EXT / SEQ / ARP.
 //   EXT = keys and MIDI clips play notes (normal synth)   SEQ = hold a key to play the pattern at that pitch   ARP = arpeggiator
 // Click a label (or the knob's left / middle / right) to choose, or scroll the mouse wheel.
@@ -229,17 +277,19 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         const float cx = dialArea().getCentreX();
-        const int pick = e.position.x < cx - 14.0f ? 0 : (e.position.x > cx + 14.0f ? 2 : 1);
+        const int pick = e.position.x < cx - 14.0f ? idxAt (0) : (e.position.x > cx + 14.0f ? idxAt (2) : idxAt (1));
         set (pick);
     }
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& w) override
     {
-        if (w.deltaY > 0.0f) set (index + 1); else if (w.deltaY < 0.0f) set (index - 1);
+        if (w.deltaY > 0.0f) set (idxAt (juce::jmin (2, posOf (index) + 1))); else if (w.deltaY < 0.0f) set (idxAt (juce::jmax (0, posOf (index) - 1)));
     }
     void setTip (const juce::String& t) { setTooltip (t); }
 
 private:
-    static float angleOf (int i) { return juce::degreesToRadians (-52.0f + 52.0f * (float) i); }
+    static int posOf (int i) { return i == 0 ? 1 : (i == 1 ? 0 : 2); }          // dial reads SEQ - EXT - ARP left to right
+    static int idxAt (int pos) { return pos == 0 ? 1 : (pos == 1 ? 0 : 2); }
+    static float angleOf (int i) { return juce::degreesToRadians (-52.0f + 52.0f * (float) posOf (i)); }
     juce::Rectangle<float> dialArea() const
     {
         auto b = getLocalBounds().toFloat().withTrimmedBottom (15.0f).withTrimmedTop (22.0f);

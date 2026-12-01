@@ -49,10 +49,11 @@ private:
     Section secOsc { "OSCILLATOR" }, secFilter { "FILTER" }, secEnv { "ENVELOPE" },
             secDist { "DISTORTION" }, secEq { "EQ" }, secChorus { "CHORUS" },
             secDelay { "DELAY" }, secReverb { "REVERB" }, secOut { "LIMITER & OUTPUT" },
-            secLfo { "LFO" }, secArp { "ARPEGGIATOR" }, secMode { "PLAY MODE" }, secView { "FILTER RESPONSE" },
+            secLfo { "LFO" }, secArp { "ARPEGGIATOR" }, secMode { "" },
+            secWave { "OSC" }, secKeys { "TEST KEYS", false },
             secSeq { "SEQUENCER", false };
 
-    ChoiceBox wave;  Knob tune, sub;
+    WaveStrip wave;  Knob tune, sub;
     Knob cutoff, res;  FilterDisplay filterDisplay;
     Knob envmod, decay, accent, slide;
     ChoiceBox distModel;  Knob drive, distTone, distMix, distLowCut;
@@ -75,7 +76,7 @@ private:
     juce::TextButton syncBtn { "HOST BPM" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttach;
     // pattern tools
-    juce::Label toolsLabel { {}, "PATTERN TOOLS" }, keysLabel { {}, "TEST KEYS" };
+    juce::Label toolsLabel { {}, "PATTERN TOOLS" };
     juce::TextButton abA { "A" }, abB { "B" };
     juce::TextButton rotL { "< ROT" }, rotR { "ROT >" }, octDn { "OCT -" }, octUp { "OCT +" }, semiDn { "-1 ST" }, semiUp { "+1 ST" },
                      revBtn { "REVERSE" }, invBtn { "INVERT" }, dblBtn { "x2" }, halfBtn { "/2" }, mutBtn { "MUTATE" },
