@@ -177,12 +177,12 @@ public:
             auto b = cell (i);
             const bool on = (i == index);
             g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (b.translated (0.0f, 2.0f), 4.0f);
-            g.setGradientFill (on ? juce::ColourGradient (juce::Colour (0xff1c2a52), 0.0f, b.getY(), juce::Colour (0xff070b18), 0.0f, b.getBottom(), false)
+            g.setGradientFill (on ? juce::ColourGradient (juce::Colour (0xff14405e), 0.0f, b.getY(), juce::Colour (0xff07131c), 0.0f, b.getBottom(), false)
                                   : juce::ColourGradient (silverHi, 0.0f, b.getY(), silverEdge, 0.0f, b.getBottom(), false));
             g.fillRoundedRectangle (b, 4.0f);
             g.setColour (on ? blue : silverEdge); g.drawRoundedRectangle (b, 4.0f, on ? 1.6f : 1.0f);
             if (on) { g.setColour (blue.withAlpha (0.25f)); g.drawRoundedRectangle (b.expanded (1.5f), 5.0f, 2.0f); }
-            g.setColour (on ? juce::Colour (0xffbfe0ff) : inkDim);
+            g.setColour (on ? juce::Colour (0xffd4f4ff) : inkDim);
             juce::Path p;
             auto a = b.reduced (b.getWidth() * 0.22f, b.getHeight() * 0.26f);
             if (i == 0) { p.startNewSubPath (a.getX(), a.getBottom()); p.lineTo (a.getRight(), a.getY()); p.lineTo (a.getRight(), a.getBottom()); }
@@ -257,7 +257,7 @@ public:
         const float a = angleOf (index);
         const juce::Point<float> tip (cx + std::sin (a) * r * 0.78f, cy - std::cos (a) * r * 0.78f), mid (cx + std::sin (a) * r * 0.30f, cy - std::cos (a) * r * 0.30f);
         for (int i = 3; i >= 1; --i) { g.setColour (blue.withAlpha (0.10f * (float) i)); g.drawLine ({ mid, tip }, 3.0f + (float) i * 2.2f); }
-        g.setColour (juce::Colour (0xffeaf3ff)); g.drawLine ({ mid, tip }, 3.0f);
+        g.setColour (juce::Colour (0xfff0fbff)); g.drawLine ({ mid, tip }, 3.0f);
 
         // the three positions
         static const char* names[3] = { "EXT", "SEQ", "ARP" };
@@ -839,7 +839,7 @@ public:
         cap.cubicTo (P (0.06f, 0.20f), P (0.94f, 0.20f), P (0.92f, 0.60f));
         cap.quadraticTo (P (0.50f, 0.72f), P (0.08f, 0.60f));
         cap.closeSubPath();
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff9cc8ff), P (0.35f, 0.25f), juce::Colour (0xff0d2f7a), P (0.65f, 0.70f), false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffa8e6ff), P (0.35f, 0.25f), juce::Colour (0xff0d4a7a), P (0.65f, 0.70f), false));
         g.fillPath (cap);
 
         // gills hint under the cap

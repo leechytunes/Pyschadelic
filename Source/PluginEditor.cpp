@@ -491,7 +491,7 @@ void PsychedelicEditor::paintContent (juce::Graphics& g)
     const int W = kBaseW, H = kBaseH;
 
     // deep-space backdrop
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0b1533), 0.0f, 0.0f, bg, 0.0f, (float) H, false));
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0a2238), 0.0f, 0.0f, bg, 0.0f, (float) H, false));
     g.fillAll();
 
     juce::Random stars (2112);                                       // fixed seed: stars never jump around
