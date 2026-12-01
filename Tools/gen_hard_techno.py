@@ -1,4 +1,4 @@
-# Rebuilds ONLY presets 100..119 (the "Hard Techno" folder) inside Source/Presets.cpp. Other presets are left untouched.
+# Rebuilds ONLY presets 100..119 (the "Dark Acid" folder) inside Source/Presets.cpp. Other presets are left untouched.
 # usage: python3 Tools/gen_hard_techno.py [calib.json]      (calib.json = output of Tests/preset_calibrate)
 import random, math, json, re, sys
 rnd = random.Random(150150); U = rnd.uniform
@@ -11,7 +11,7 @@ NAMES = ["Warehouse 303","Peak Time Acid","Rave Squelch","Fast Lane 303","Hard A
          "Open Gate","Resonant Stab","Square Squeal","Accent Rise","Hype Line",                       # B  squelchy stabs and leads
          "Rolling 303","Low Roller","Under Pressure","Midnight Roller","Tight Low End",               # C  rolling acid bass
          "Gritty 303","Pedal Push","Concrete Acid","Basement 303","Hard Edge Acid"]                   # D  303 with a little grit
-CAT = "Hard Techno"
+CAT = "Dark Acid"
 
 def tok(semi, o=0, acc=False, sld=False):
     return NOTES[semi % 12] + ("^" if o>0 else "v" if o<0 else "") + ("*" if acc else "") + ("~" if sld else "")
@@ -78,6 +78,6 @@ src = src[:a] + "// ===== HARD TECHNO =====\n" + "\n".join(lines) + "\n" + src[b
 for i, p in enumerate(pats):
     src, n = re.subn(r'(/\*%d\*/ )"[^"]*"' % (100 + i), lambda m: m.group(1) + '"' + p + '"', src)
     assert n == 1, i
-src = src.replace('"Dark Acid"', '"%s"' % CAT)
+src = src.replace('"Hard Techno"', '"%s"' % CAT)
 open('Source/Presets.cpp', 'w').write(src)
 print("rewrote", len(lines), "presets;", "with calibration" if calib else "uncalibrated")

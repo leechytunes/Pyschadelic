@@ -43,13 +43,13 @@ JUCE 8.0.4 is downloaded automatically. The VST3 / AU is copied to your plug-in 
 * **Arpeggiator**: hold a chord (or let Ableton play one from a clip) and it plays the notes one by one. Modes Up, Down, Up-Down,
   As Played, Random, Bounce; rates 1/4 .. 1/32 incl. triplets; 1-4 octaves; gate; accent (velocity / every 4th / cycle start);
   slide (every 2nd / all); LATCH. It locks to Ableton's beat grid while the host plays, and holds no stuck notes when you press stop.
-* **Hard Techno** folder: 20 new presets (hard driving 303s, rave stabs and screamers, rumbling acid bass, industrial) at 148-160 BPM.
+* **Dark Acid** folder: 20 new presets (hard driving 303s, rave stabs and screamers, rumbling acid bass, industrial) at 148-160 BPM.
 * **A / B compare** buttons next to SAVE, knobs that glow as they move, a brighter play-head, and click-free preset changes.
 * The window now opens at the biggest size that fits your screen (until you choose a size in SETTINGS).
 
 ## Presets
 
-120 factory presets in six folders of 20: Classic 303, Squelch Leads, Warehouse, Hypnotic, Rolling Bass, Hard Techno.
+120 factory presets in six folders of 20: Classic 303, Squelch Leads, Warehouse, Hypnotic, Rolling Bass, Dark Acid.
 SAVE stores your own presets in `Documents/Psychedelic/User Presets` (shown as the USER folder in the preset menu).
 
 ## RANDOMISE

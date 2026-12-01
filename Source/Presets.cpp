@@ -15,7 +15,7 @@
 // Pattern text: "-" rest | C..B (+ '#') | ^ octave up | v octave down | * accent | ~ slide
 namespace
 {
-const char* kCategories[] = { "Classic 303", "Squelch Leads", "Warehouse", "Hypnotic", "Rolling Bass", "Hard Techno" };
+const char* kCategories[] = { "Classic 303", "Squelch Leads", "Warehouse", "Hypnotic", "Rolling Bass", "Dark Acid" };
 
 const char* kPatterns[] =
 {
