@@ -23,35 +23,27 @@ public:
     void paint (juce::Graphics& g) override
     {
         using namespace psycol;
-        auto r = getLocalBounds().toFloat().reduced (1.0f);
+        auto r = getLocalBounds().toFloat().reduced (0.5f);
 
-        g.setGradientFill (juce::ColourGradient (silverHi, 0.0f, r.getY(), silverLo, 0.0f, r.getBottom(), false));
-        g.fillRoundedRectangle (r, 8.0f);
-
-        g.setColour (juce::Colours::white.withAlpha (0.045f));            // brushed-metal streaks
-        for (float y = r.getY() + 4.0f; y < r.getBottom() - 2.0f; y += 3.0f)
-            g.drawHorizontalLine ((int) y, r.getX() + 6.0f, r.getRight() - 6.0f);
-
-        // bevel: bright top/left edge, dark bottom/right edge
-        g.setColour (juce::Colours::white.withAlpha (0.75f));
-        g.drawLine (r.getX() + 8.0f, r.getY() + 1.2f, r.getRight() - 8.0f, r.getY() + 1.2f, 1.6f);
-        g.drawLine (r.getX() + 1.2f, r.getY() + 8.0f, r.getX() + 1.2f, r.getBottom() - 8.0f, 1.2f);
+        // one flat brushed-silver faceplate panel (neighbouring panels sit almost edge to edge, like a hardware front)
+        g.setGradientFill (juce::ColourGradient (silverHi, 0.0f, r.getY(), silverLo.brighter (0.12f), 0.0f, r.getBottom(), false));
+        g.fillRoundedRectangle (r, 4.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.04f));                      // fine brushed streaks
+        for (float y = r.getY() + 3.0f; y < r.getBottom() - 2.0f; y += 3.0f)
+            g.drawHorizontalLine ((int) y, r.getX() + 4.0f, r.getRight() - 4.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.65f));                      // bevel: bright top edge, dark bottom edge
+        g.drawLine (r.getX() + 4.0f, r.getY() + 1.0f, r.getRight() - 4.0f, r.getY() + 1.0f, 1.2f);
         g.setColour (juce::Colour (0xff3a424f).withAlpha (0.55f));
-        g.drawLine (r.getX() + 8.0f, r.getBottom() - 1.2f, r.getRight() - 8.0f, r.getBottom() - 1.2f, 1.6f);
-        g.drawLine (r.getRight() - 1.2f, r.getY() + 8.0f, r.getRight() - 1.2f, r.getBottom() - 8.0f, 1.2f);
-        g.setColour (silverEdge);
-        g.drawRoundedRectangle (r, 8.0f, 1.3f);
+        g.drawLine (r.getX() + 4.0f, r.getBottom() - 1.0f, r.getRight() - 4.0f, r.getBottom() - 1.0f, 1.2f);
+        g.setColour (silverEdge.withAlpha (0.8f));
+        g.drawRoundedRectangle (r, 4.0f, 1.0f);
 
-        // engraved title
+        // centred caption, like the printed titles on a hardware panel
         g.setFont (PsyLookAndFeel::mono (11.5f, true));
         g.setColour (juce::Colours::white.withAlpha (0.55f));
-        g.drawText (title, 13, 6, getWidth() - 20, 14, juce::Justification::centredLeft);
-        g.setColour (ink);
-        g.drawText (title, 12, 5, getWidth() - 20, 14, juce::Justification::centredLeft);
-        g.setColour (inkDim.withAlpha (0.35f));
-        g.drawHorizontalLine (22, 10.0f, (float) getWidth() - 10.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.5f));
-        g.drawHorizontalLine (23, 10.0f, (float) getWidth() - 10.0f);
+        g.drawText (title, 0, 6, getWidth(), 14, juce::Justification::centred);
+        g.setColour (inkDim);
+        g.drawText (title, 0, 5, getWidth(), 14, juce::Justification::centred);
     }
 
     void resized() override

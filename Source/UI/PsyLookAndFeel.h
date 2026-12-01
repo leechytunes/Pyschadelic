@@ -80,65 +80,57 @@ public:
         if (radius < 8.0f) return;
         const auto c = b.getCentre();
         const float angle = startAngle + pos * (endAngle - startAngle);
-        const float arcR = radius - 2.0f;
 
-        // value track + glowing arc
-        juce::Path track;
-        track.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, startAngle, endAngle, true);
-        g.setColour (juce::Colour (0xff1b2230).withAlpha (0.55f));
-        g.strokePath (track, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
-        g.strokePath (track, juce::PathStrokeType (1.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-        juce::Path val;
-        val.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, startAngle, angle, true);
-        for (int i = 3; i >= 1; --i)
+        // tick marks around the knob (like a printed scale); the ones up to the current value light up space-blue
+        const int nTicks = 11;
+        for (int i = 0; i < nTicks; ++i)
         {
-            g.setColour (blue.withAlpha (0.08f * (float) i * (1.0f + 2.2f * glow)));
-            g.strokePath (val, juce::PathStrokeType (3.0f + (float) i * 3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            const float t = (float) i / (float) (nTicks - 1);
+            const float a = startAngle + t * (endAngle - startAngle);
+            const float r0 = radius - 1.0f, r1 = radius - (i == 0 || i == nTicks - 1 || i == nTicks / 2 ? 6.0f : 4.0f);
+            const bool lit = t <= pos + 0.001f;
+            if (lit) { g.setColour (blue.withAlpha (0.25f * (1.0f + glow))); g.drawLine (c.x + std::sin (a) * r0, c.y - std::cos (a) * r0, c.x + std::sin (a) * r1, c.y - std::cos (a) * r1, 4.0f); }
+            g.setColour (lit ? blue : juce::Colour (0xff2c3441));
+            g.drawLine (c.x + std::sin (a) * r0, c.y - std::cos (a) * r0, c.x + std::sin (a) * r1, c.y - std::cos (a) * r1, 1.6f);
         }
-        g.setColour (blue);
-        g.strokePath (val, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // knob body
-        const float body = radius * 0.70f;
-        if (glow > 0.01f)                                                         // soft halo behind the cap
+        // knob body: black bezel ring, brushed-silver cap, dark pointer line
+        const float body = radius * 0.74f;
+        if (glow > 0.01f)                                                         // soft halo behind the knob
             for (int i = 3; i >= 1; --i)
             {
+                const float hr = body + 3.0f + (float) i * 2.5f;
                 g.setColour (blue.withAlpha (0.10f * glow * (float) i));
-                g.fillEllipse (c.x - body - 2.0f - (float) i * 2.5f, c.y - body - 2.0f - (float) i * 2.5f, (body + 2.0f + (float) i * 2.5f) * 2.0f, (body + 2.0f + (float) i * 2.5f) * 2.0f);
+                g.fillEllipse (c.x - hr, c.y - hr, hr * 2.0f, hr * 2.0f);
             }
         for (int i = 4; i >= 1; --i)                                              // soft drop shadow, offset down-right
         {
             g.setColour (juce::Colours::black.withAlpha (0.10f * (float) i));
-            g.fillEllipse (c.x - body - 1.0f + (float) (5 - i) * 0.3f, c.y - body + 2.5f + (float) (5 - i) * 0.5f,
-                           body * 2.0f + 2.0f, body * 2.0f + 2.0f);
+            g.fillEllipse (c.x - body - 1.0f + (float) (5 - i) * 0.3f, c.y - body + 2.5f + (float) (5 - i) * 0.5f, body * 2.0f + 2.0f, body * 2.0f + 2.0f);
         }
-        const float collar = body + 2.5f;                                         // bevelled silver collar
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2f5fa), c.x - collar * 0.5f, c.y - collar,
-                                                 juce::Colour (0xff6c7584), c.x + collar * 0.5f, c.y + collar, false));
-        g.fillEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f);
-        g.setColour (juce::Colour (0xff2c3340));
-        g.drawEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f, 1.0f);
+        const float ring = body + 2.2f;                                           // black bezel with a thin highlight
+        g.setColour (juce::Colour (0xff0b0f17));
+        g.fillEllipse (c.x - ring, c.y - ring, ring * 2.0f, ring * 2.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.22f));
+        g.drawEllipse (c.x - ring, c.y - ring, ring * 2.0f, ring * 2.0f, 1.0f);
 
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4b566a), c.x - body * 0.45f, c.y - body * 0.75f,        // glossy cap
-                                                 juce::Colour (0xff04070c), c.x + body * 0.55f, c.y + body * 0.95f, true));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff4f6fa), c.x - body * 0.55f, c.y - body * 0.85f,        // silver cap
+                                                 juce::Colour (0xff7f8999), c.x + body * 0.60f, c.y + body * 0.95f, false));
         g.fillEllipse (c.x - body, c.y - body, body * 2.0f, body * 2.0f);
+        g.setColour (juce::Colour (0xff4a5362).withAlpha (0.55f));                // subtle inner step on the cap
+        g.drawEllipse (c.x - body * 0.80f, c.y - body * 0.80f, body * 1.60f, body * 1.60f, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.drawEllipse (c.x - body * 0.78f, c.y - body * 0.78f + 0.8f, body * 1.56f, body * 1.56f, 0.8f);
 
-        juce::Path gloss;                                                         // specular highlight on the upper-left
-        gloss.addCentredArc (c.x, c.y, body * 0.82f, body * 0.82f, 0.0f, -2.5f, -0.9f, true);
-        g.setColour (juce::Colours::white.withAlpha (0.28f));
-        g.strokePath (gloss, juce::PathStrokeType (body * 0.16f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (juce::Colours::white.withAlpha (0.10f));
-        g.drawEllipse (c.x - body, c.y - body, body * 2.0f, body * 2.0f, 1.0f);
-
-        juce::Path ptr;                                                           // pointer
-        ptr.addRoundedRectangle (-1.8f, -body + 3.0f, 3.6f, body * 0.52f, 1.8f);
+        juce::Path ptr;                                                           // pointer: a line from the rim toward the centre
+        ptr.addRoundedRectangle (-1.7f, -body + 2.5f, 3.4f, body * 0.62f, 1.7f);
         ptr.applyTransform (juce::AffineTransform::rotation (angle).translated (c.x, c.y));
-        g.setColour (blue.withAlpha (0.35f));
-        g.strokePath (ptr, juce::PathStrokeType (3.0f));
-        g.setColour (juce::Colour (0xffeaf3ff));
+        g.setColour (blue.withAlpha (0.30f * (1.0f + glow)));
+        g.strokePath (ptr, juce::PathStrokeType (4.0f));
+        g.setColour (juce::Colour (0xff0e1a3a));
         g.fillPath (ptr);
+        g.setColour (blue);
+        g.strokePath (ptr, juce::PathStrokeType (0.9f));
     }
 
     // ---- LED style toggle -----------------------------------------------------------

@@ -509,7 +509,7 @@ void PsychedelicEditor::paintContent (juce::Graphics& g)
     g.fillRect (0, 0, W, 220);
 
     // depth: soft shadow under every panel so they sit above the background
-    juce::DropShadow shadow (juce::Colours::black.withAlpha (0.65f), 12, { 0, 5 });
+    juce::DropShadow shadow (juce::Colours::black.withAlpha (0.55f), 8, { 0, 3 });
     for (auto* s : allSections) shadow.drawForRectangle (g, s->getBounds());
 
     // title: silver lettering with a pulsing blue glow
@@ -536,7 +536,7 @@ void PsychedelicEditor::layoutRow (juce::Rectangle<int> row, std::initializer_li
 {
     float total = 0.0f;
     for (auto& p : parts) total += p.second;
-    const int gap = 8;
+    const int gap = 3;
     const float unit = (float) (row.getWidth() - gap * ((int) parts.size() - 1)) / total;
     float x = (float) row.getX();
     for (auto& p : parts)
@@ -569,7 +569,7 @@ void PsychedelicEditor::layoutContent()
     r.removeFromTop (8);
 
     // ---- rows of panels -----------------------------------------------------------------------------
-    const int gap = 8;
+    const int gap = 4;
     auto row1 = r.removeFromTop (140);  r.removeFromTop (gap);       // synth knobs + LFO
     auto row2 = r.removeFromTop (168);  r.removeFromTop (gap);       // play mode dial, arpeggiator, distortion, output
     auto row3 = r.removeFromTop (146);  r.removeFromTop (gap);       // filter display + effects
