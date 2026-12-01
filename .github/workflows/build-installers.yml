@@ -3,6 +3,8 @@
 #   * Publish:   Releases -> Draft a new release -> pick a tag like v3.1.0 -> Publish release   (files are added to that release)
 name: Build installers
 on:
+  push:
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
