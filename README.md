@@ -1,14 +1,14 @@
-# PYSCHADELIC  v3
+# PSYCHEDELIC  v3
 
 An original acid-bassline synthesizer plugin (VST3 / AU / Standalone) in brushed silver, black and space blue.
 Inspired by the *style* of TB-303 instruments - no code, artwork or branding from any other product.
 
 ## Build (macOS: Terminal + CMake)
 
-    cd Pyschadelic
+    cd Psychedelic
     cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
     cmake --build build --config Release -j 8
-    open build/Pyschadelic_artefacts/Release/Standalone/Pyschadelic.app
+    open build/Psychedelic_artefacts/Release/Standalone/Psychedelic.app
 
 JUCE 8.0.4 is downloaded automatically. The VST3 / AU is copied to your plug-in folders after the build.
 
@@ -50,7 +50,7 @@ JUCE 8.0.4 is downloaded automatically. The VST3 / AU is copied to your plug-in 
 ## Presets
 
 120 factory presets in six folders of 20: Classic 303, Squelch Leads, Warehouse, Hypnotic, Rolling Bass, Hard Techno.
-SAVE stores your own presets in `Documents/Pyschadelic/User Presets` (shown as the USER folder in the preset menu).
+SAVE stores your own presets in `Documents/Psychedelic/User Presets` (shown as the USER folder in the preset menu).
 
 ## RANDOMISE
 
@@ -65,14 +65,14 @@ GUI size 100 / 75 / 50 / 25 %, and a shortcut to the user preset folder.
 
     sh Tools/make_installer.sh
 
-Builds a Mac installer (`Pyschadelic-Installer.pkg`, works on Apple Silicon and Intel) on your Desktop. `website/index.html` is a ready-made
+Builds a Mac installer (`Psychedelic-Installer.pkg`, works on Apple Silicon and Intel) on your Desktop. `website/index.html` is a ready-made
 download page: put your download link in the button and host the folder anywhere (GitHub Pages, Netlify ...).
 
 ## Mac AND Windows downloads (automatic)
 
-`.github/workflows/build-installers.yml` makes GitHub build both installers for you (`Pyschadelic-Mac-Installer.zip`,
-`Pyschadelic-Windows-Installer.exe`) every time you publish a Release. The Windows installer is described in
-`Tools/installer/windows/Pyschadelic.iss`. Put your GitHub name into `website/index.html` and host that page anywhere.
+`.github/workflows/build-installers.yml` makes GitHub build both installers for you (`Psychedelic-Mac-Installer.zip`,
+`Psychedelic-Windows-Installer.exe`) every time you publish a Release. The Windows installer is described in
+`Tools/installer/windows/Psychedelic.iss`. Put your GitHub name into `website/index.html` and host that page anywhere.
 
 ## Tests (no JUCE needed)
 

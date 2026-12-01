@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Pyschadelic VERSION 3.1.0)
+project(Psychedelic VERSION 3.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,8 +32,8 @@ else()
     set(PSY_COPY_PLUGIN TRUE)
 endif()
 
-juce_add_plugin(Pyschadelic
-    COMPANY_NAME "Pyschadelic Audio"
+juce_add_plugin(Psychedelic
+    COMPANY_NAME "Psychedelic Audio"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE
@@ -41,28 +41,28 @@ juce_add_plugin(Pyschadelic
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD ${PSY_COPY_PLUGIN}
     PLUGIN_MANUFACTURER_CODE Psyc
-    PLUGIN_CODE Psch
+    PLUGIN_CODE Psyd
     FORMATS ${PLUGIN_FORMATS}
-    PRODUCT_NAME "Pyschadelic"
+    PRODUCT_NAME "Psychedelic"
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice)
 
-juce_generate_juce_header(Pyschadelic)
+juce_generate_juce_header(Psychedelic)
 
-target_sources(Pyschadelic PRIVATE
+target_sources(Psychedelic PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/Presets.cpp)
 
-target_include_directories(Pyschadelic PRIVATE Source Source/DSP Source/UI)
+target_include_directories(Psychedelic PRIVATE Source Source/DSP Source/UI)
 
-target_compile_definitions(Pyschadelic PUBLIC
+target_compile_definitions(Psychedelic PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
-target_link_libraries(Pyschadelic
+target_link_libraries(Psychedelic
     PRIVATE
         juce::juce_audio_utils
     PUBLIC

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 
-// Pyschadelic - output FX chain (pure C++): 3-band EQ -> chorus -> delay -> reverb -> limiter.
+// Psychedelic - output FX chain (pure C++): 3-band EQ -> chorus -> delay -> reverb -> limiter.
 // Everything here is stereo and allocation-free after prepare().
 namespace psy
 {

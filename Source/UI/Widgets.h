@@ -252,7 +252,7 @@ private:
 class MidiDragPad : public juce::Component
 {
 public:
-    explicit MidiDragPad (PyschadelicProcessor& p) : proc (p)
+    explicit MidiDragPad (PsychedelicProcessor& p) : proc (p)
     {
         setMouseCursor (juce::MouseCursor::DraggingHandCursor);
     }
@@ -285,7 +285,7 @@ public:
         if (dragStarted || e.getDistanceFromDragStart() < 6) return;
         dragStarted = true;
 
-        auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Pyschadelic");
+        auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Psychedelic");
         dir.createDirectory();
 
         // tidy up old drag files (older than a day)
@@ -293,13 +293,13 @@ public:
             if (old.getLastModificationTime() < juce::Time::getCurrentTime() - juce::RelativeTime::days (1.0))
                 old.deleteFile();
 
-        auto file = dir.getChildFile ("Pyschadelic Pattern " + juce::Time::getCurrentTime().formatted ("%H-%M-%S") + ".mid");
+        auto file = dir.getChildFile ("Psychedelic Pattern " + juce::Time::getCurrentTime().formatted ("%H-%M-%S") + ".mid");
         if (proc.writePatternMidi (file))
             juce::DragAndDropContainer::performExternalDragDropOfFiles (juce::StringArray (file.getFullPathName()), false, this);
     }
 
 private:
-    PyschadelicProcessor& proc;
+    PsychedelicProcessor& proc;
     bool hover = false, dragStarted = false;
 };
 
@@ -309,7 +309,7 @@ private:
 class ScopeDisplay : public juce::Component, private juce::Timer
 {
 public:
-    explicit ScopeDisplay (PyschadelicProcessor& p) : proc (p) { startTimerHz (30); }
+    explicit ScopeDisplay (PsychedelicProcessor& p) : proc (p) { startTimerHz (30); }
 
     void paint (juce::Graphics& g) override
     {
@@ -325,7 +325,7 @@ public:
         juce::Path path;
         for (int i = 0; i < N; ++i)
         {
-            const int idx = (w - N + i + 2 * PyschadelicProcessor::kScopeSize) % PyschadelicProcessor::kScopeSize;
+            const int idx = (w - N + i + 2 * PsychedelicProcessor::kScopeSize) % PsychedelicProcessor::kScopeSize;
             const float s = juce::jlimit (-1.0f, 1.0f, proc.scope[(size_t) idx].load (std::memory_order_relaxed) * 1.6f);
             const float px = r.getX() + 3.0f + (r.getWidth() - 6.0f) * (float) i / (float) (N - 1);
             const float py = r.getCentreY() - s * (r.getHeight() * 0.42f);
@@ -345,7 +345,7 @@ public:
     }
 private:
     void timerCallback() override { repaint(); }
-    PyschadelicProcessor& proc;
+    PsychedelicProcessor& proc;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -416,7 +416,7 @@ class PatternEditor : public juce::Component, private juce::Timer
 public:
     enum class View { Step, Piano };
 
-    explicit PatternEditor (PyschadelicProcessor& p) : proc (p) { startTimerHz (30); }
+    explicit PatternEditor (PsychedelicProcessor& p) : proc (p) { startTimerHz (30); }
     void setView (View v) { view = v; repaint(); }
 
     void paint (juce::Graphics& g) override
@@ -634,7 +634,7 @@ private:
         }
     }
 
-    PyschadelicProcessor& proc;
+    PsychedelicProcessor& proc;
     View view = View::Step;
     Active active = Active::None;
     std::string before;

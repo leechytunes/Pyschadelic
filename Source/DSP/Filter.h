@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-// Pyschadelic - resonant ladder filter, rebuilt as a zero-delay-feedback (TPT) design.
+// Psychedelic - resonant ladder filter, rebuilt as a zero-delay-feedback (TPT) design.
 //
 // Why it was rewritten: the old filter fed its resonance back through a one-sample delay, so its
 // self-oscillation pitch drifted away from the cutoff knob and the resonance peak was uneven across

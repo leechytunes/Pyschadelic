@@ -6,7 +6,7 @@
 #include <string>
 #include "Sequencer.h"
 
-// Pyschadelic - turns the current pattern into a Standard MIDI File (format 0).
+// Psychedelic - turns the current pattern into a Standard MIDI File (format 0).
 // Pure C++ (no JUCE) so it can be unit-tested offline.
 namespace psy
 {
@@ -44,7 +44,7 @@ inline std::vector<uint8_t> buildPatternMidi (const Pattern& pattern, const Midi
     };
 
     // meta events at tick 0
-    const std::string name = "Pyschadelic";
+    const std::string name = "Psychedelic";
     std::vector<uint8_t> nm { 0xFF, 0x03, (uint8_t) name.size() };
     nm.insert (nm.end(), name.begin(), name.end());
     evs.push_back ({ 0, 0, nm });

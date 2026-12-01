@@ -204,6 +204,6 @@ int categoryOf (int index) { return std::clamp (index / perCategory(), 0, numCat
 const char* categoryName (int category) { return kCategories[std::clamp (category, 0, numCategories() - 1)]; }
 }
 '''
-open('/home/claude/Pyschadelic/Source/Presets.cpp','w').write(out)
+open('/home/claude/Psychedelic/Source/Presets.cpp','w').write(out)
 json.dump({"hand":sorted(HAND_NAMES)}, open('/home/claude/tools/hand.json','w'))
 print(len(rows),"presets,",len(set(r[4] for r in rows)),"unique patterns,", "calibrated" if CALIB else "uncalibrated")

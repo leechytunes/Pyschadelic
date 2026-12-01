@@ -7,7 +7,7 @@
 #include "Modulation.h"
 #include "PatchAudit.h"
 
-// Pyschadelic - "production-ready" random sounds and patterns.
+// Psychedelic - "production-ready" random sounds and patterns.
 //  * Sound   : picks a musical style, rolls every control inside that style's sensible range, then renders the
 //              result offline and rejects/repairs it if it is silent, clipping or harsh.
 //  * Pattern : builds a 16-step acid line in a scale with accents and slides (never empty, always has a root).

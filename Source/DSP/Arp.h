@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
-// Pyschadelic - arpeggiator for held MIDI notes (pure C++, unit tested in Tests/arp_test.cpp).
+// Psychedelic - arpeggiator for held MIDI notes (pure C++, unit tested in Tests/arp_test.cpp).
 // Turns whatever chord you hold (or that Ableton plays from a clip) into a stream of single acid notes,
 // with optional accent and slide on top. It runs on the host's beat grid when the host is rolling,
 // otherwise on its own clock.

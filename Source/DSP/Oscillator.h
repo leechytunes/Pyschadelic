@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-// Pyschadelic - band-limited oscillator (PolyBLEP). Pure C++, no JUCE.
+// Psychedelic - band-limited oscillator (PolyBLEP). Pure C++, no JUCE.
 namespace psy
 {
 inline float polyBlep (float t, float dt)

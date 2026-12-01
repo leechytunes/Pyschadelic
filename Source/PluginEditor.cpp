@@ -1,6 +1,6 @@
 #include "PluginEditor.h"
 
-PyschadelicEditor::PyschadelicEditor (PyschadelicProcessor& p)
+PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     : AudioProcessorEditor (&p), proc (p),
       wave (p.apvts, PID::wave, "WAVE"), tune (p.apvts, PID::tune, "TUNE"), sub (p.apvts, PID::sub, "SUB"),
       cutoff (p.apvts, PID::cutoff, "CUTOFF"), res (p.apvts, PID::res, "RESO"), filterDisplay (p.apvts),
@@ -69,17 +69,17 @@ PyschadelicEditor::PyschadelicEditor (PyschadelicProcessor& p)
     autoBtn.setToggleState (proc.autoAudition.load(), juce::dontSendNotification);
     autoBtn.onClick = [this] { proc.setAutoAudition (autoBtn.getToggleState()); };
 
-    rotL.onClick   = [this] { tool (PyschadelicProcessor::PatternTool::RotateLeft); };
-    rotR.onClick   = [this] { tool (PyschadelicProcessor::PatternTool::RotateRight); };
-    octDn.onClick  = [this] { tool (PyschadelicProcessor::PatternTool::OctaveDown); };
-    octUp.onClick  = [this] { tool (PyschadelicProcessor::PatternTool::OctaveUp); };
-    semiDn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::SemiDown); };
-    semiUp.onClick = [this] { tool (PyschadelicProcessor::PatternTool::SemiUp); };
-    revBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Reverse); };
-    invBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Invert); };
-    dblBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Double); };
-    halfBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Halve); };
-    mutBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Mutate); };
+    rotL.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateLeft); };
+    rotR.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateRight); };
+    octDn.onClick  = [this] { tool (PsychedelicProcessor::PatternTool::OctaveDown); };
+    octUp.onClick  = [this] { tool (PsychedelicProcessor::PatternTool::OctaveUp); };
+    semiDn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::SemiDown); };
+    semiUp.onClick = [this] { tool (PsychedelicProcessor::PatternTool::SemiUp); };
+    revBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Reverse); };
+    invBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Invert); };
+    dblBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Double); };
+    halfBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Halve); };
+    mutBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Mutate); };
     copyBtn.onClick  = [this] { proc.copyPattern(); };
     pasteBtn.onClick = [this] { proc.pastePattern(); audition(); };
     undoBtn.onClick  = [this] { proc.undoPattern(); };
@@ -135,8 +135,8 @@ PyschadelicEditor::PyschadelicEditor (PyschadelicProcessor& p)
     saveMidiBtn.onClick = [this]
     {
         chooser = std::make_unique<juce::FileChooser> ("Save pattern as MIDI",
-            juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("Pyschadelic Pattern.mid"), "*.mid");
-        juce::Component::SafePointer<PyschadelicEditor> safe (this);
+            juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("Psychedelic Pattern.mid"), "*.mid");
+        juce::Component::SafePointer<PsychedelicEditor> safe (this);
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                   | juce::FileBrowserComponent::warnAboutOverwriting,
                               [safe] (const juce::FileChooser& fc)
@@ -167,7 +167,7 @@ PyschadelicEditor::PyschadelicEditor (PyschadelicProcessor& p)
     startTimerHz (30);
 }
 
-PyschadelicEditor::~PyschadelicEditor()
+PsychedelicEditor::~PsychedelicEditor()
 {
     setLookAndFeel (nullptr);
 }
@@ -175,7 +175,7 @@ PyschadelicEditor::~PyschadelicEditor()
 // ---------------------------------------------------------------------------------------------------
 // GUI size
 // ---------------------------------------------------------------------------------------------------
-void PyschadelicEditor::applyGuiScale()
+void PsychedelicEditor::applyGuiScale()
 {
     scalePct = proc.getGuiScalePercent();
     if (proc.isGuiScaleAutomatic())                       // nothing chosen yet: use the biggest size that fits this screen
@@ -193,7 +193,7 @@ void PyschadelicEditor::applyGuiScale()
     setSize (juce::roundToInt ((float) kBaseW * s), juce::roundToInt ((float) kBaseH * s));
 }
 
-void PyschadelicEditor::resized()
+void PsychedelicEditor::resized()
 {
     const float s = (float) getWidth() / (float) kBaseW;
     content.setTransform (juce::AffineTransform());
@@ -205,20 +205,20 @@ void PyschadelicEditor::resized()
 // ---------------------------------------------------------------------------------------------------
 // Presets: 6 factory folders (20 each) + USER folder
 // ---------------------------------------------------------------------------------------------------
-void PyschadelicEditor::refreshUserPresets()
+void PsychedelicEditor::refreshUserPresets()
 {
     userFiles.clear();
     auto add = [this] (const juce::File& dir)
     {
         if (dir.isDirectory())
-            for (auto& f : dir.findChildFiles (juce::File::findFiles, false, "*.pysch")) userFiles.addIfNotAlreadyThere (f);
+            for (auto& f : dir.findChildFiles (juce::File::findFiles, false, "*.psy;*.pysch")) userFiles.addIfNotAlreadyThere (f);   // .pysch = older saves
     };
-    add (PyschadelicProcessor::getUserPresetFolder());
-    add (PyschadelicProcessor::getLegacyPresetFolder());      // presets saved by earlier versions still show up
+    add (PsychedelicProcessor::getUserPresetFolder());
+    add (PsychedelicProcessor::getLegacyPresetFolder());      // presets saved by earlier versions still show up
     userFiles.sort();
 }
 
-void PyschadelicEditor::loadPresetByIndex (int idx)
+void PsychedelicEditor::loadPresetByIndex (int idx)
 {
     const int nf = Presets::numFactory();
     if (idx < 0 || idx >= totalPresets()) return;
@@ -240,7 +240,7 @@ void PyschadelicEditor::loadPresetByIndex (int idx)
     audition();
 }
 
-void PyschadelicEditor::showPresetMenu()
+void PsychedelicEditor::showPresetMenu()
 {
     refreshUserPresets();
     juce::PopupMenu menu;
@@ -266,14 +266,14 @@ void PyschadelicEditor::showPresetMenu()
     menu.addSeparator();
     menu.addSubMenu ("USER", user);
 
-    juce::Component::SafePointer<PyschadelicEditor> safe (this);
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetBtn).withMinimumWidth (presetBtn.getWidth()),
                         [safe] (int result)
                         {
                             if (safe.getComponent() == nullptr || result <= 0) return;
                             if (result == 2001)
                             {
-                                auto dir = PyschadelicProcessor::getUserPresetFolder();
+                                auto dir = PsychedelicProcessor::getUserPresetFolder();
                                 dir.createDirectory();
                                 dir.revealToUser();
                             }
@@ -282,7 +282,7 @@ void PyschadelicEditor::showPresetMenu()
                         });
 }
 
-void PyschadelicEditor::stepPreset (int delta)
+void PsychedelicEditor::stepPreset (int delta)
 {
     refreshUserPresets();
     const int n = totalPresets();
@@ -292,13 +292,13 @@ void PyschadelicEditor::stepPreset (int delta)
 }
 
 // SAVE: a native "save as" box opens inside the USER PRESET FOLDER; type a name.
-void PyschadelicEditor::saveUserPresetDialog()
+void PsychedelicEditor::saveUserPresetDialog()
 {
-    auto folder = PyschadelicProcessor::getUserPresetFolder();
+    auto folder = PsychedelicProcessor::getUserPresetFolder();
     folder.createDirectory();
-    presetChooser = std::make_unique<juce::FileChooser> ("Save preset - type a name", folder.getChildFile ("My Preset.pysch"), "*.pysch");
+    presetChooser = std::make_unique<juce::FileChooser> ("Save preset - type a name", folder.getChildFile ("My Preset.psy"), "*.psy");
 
-    juce::Component::SafePointer<PyschadelicEditor> safe (this);
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
     presetChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                     | juce::FileBrowserComponent::warnAboutOverwriting,
                                 [safe] (const juce::FileChooser& fc)
@@ -321,7 +321,7 @@ void PyschadelicEditor::saveUserPresetDialog()
 // ---------------------------------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------------------------------
-void PyschadelicEditor::showSettingsMenu()
+void PsychedelicEditor::showSettingsMenu()
 {
     juce::PopupMenu m;
     m.addSectionHeader ("GUI SIZE");
@@ -331,7 +331,7 @@ void PyschadelicEditor::showSettingsMenu()
     m.addItem (3001, "Auto-play pattern when choosing a preset / randomising", true, proc.autoAudition.load());
     m.addItem (2001, "Open user preset folder...");
 
-    juce::Component::SafePointer<PyschadelicEditor> safe (this);
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn),
                      [safe] (int result)
                      {
@@ -343,7 +343,7 @@ void PyschadelicEditor::showSettingsMenu()
                          }
                          else if (result == 2001)
                          {
-                             auto dir = PyschadelicProcessor::getUserPresetFolder();
+                             auto dir = PsychedelicProcessor::getUserPresetFolder();
                              dir.createDirectory();
                              dir.revealToUser();
                          }
@@ -356,19 +356,19 @@ void PyschadelicEditor::showSettingsMenu()
 }
 
 // ---------------------------------------------------------------------------------------------------
-void PyschadelicEditor::audition()
+void PsychedelicEditor::audition()
 {
     if (proc.autoAudition.load()) proc.startAudition();
 }
 
-void PyschadelicEditor::tool (PyschadelicProcessor::PatternTool t)
+void PsychedelicEditor::tool (PsychedelicProcessor::PatternTool t)
 {
     proc.applyPatternTool (t);
     audition();
 }
 
 // SPACE = start / stop the pattern audition (when the plugin window has keyboard focus)
-bool PyschadelicEditor::keyPressed (const juce::KeyPress& k)
+bool PsychedelicEditor::keyPressed (const juce::KeyPress& k)
 {
     if (k == juce::KeyPress::spaceKey)
     {
@@ -378,7 +378,7 @@ bool PyschadelicEditor::keyPressed (const juce::KeyPress& k)
     return false;
 }
 
-void PyschadelicEditor::timerCallback()
+void PsychedelicEditor::timerCallback()
 {
     phase += 0.09f;
     const float lvl = juce::jlimit (0.0f, 1.0f, proc.outputLevel.load (std::memory_order_relaxed) * 2.0f);
@@ -400,7 +400,7 @@ void PyschadelicEditor::timerCallback()
     content.repaint (titleArea);
 }
 
-void PyschadelicEditor::paintContent (juce::Graphics& g)
+void PsychedelicEditor::paintContent (juce::Graphics& g)
 {
     using namespace psycol;
     const int W = kBaseW, H = kBaseH;
@@ -434,19 +434,19 @@ void PyschadelicEditor::paintContent (juce::Graphics& g)
     for (int i = 4; i >= 1; --i)
     {
         g.setColour (blue.withAlpha (0.07f * (float) i * pulse));
-        g.drawText ("PYSCHADELIC", t.expanded ((float) i * 0.8f), juce::Justification::centredLeft);
+        g.drawText ("PSYCHEDELIC", t.expanded ((float) i * 0.8f), juce::Justification::centredLeft);
     }
     g.setColour (juce::Colours::black.withAlpha (0.6f));              // 3D: dark extrusion under the lettering
-    g.drawText ("PYSCHADELIC", t.translated (1.5f, 2.5f), juce::Justification::centredLeft);
+    g.drawText ("PSYCHEDELIC", t.translated (1.5f, 2.5f), juce::Justification::centredLeft);
     g.setColour (silverHi.interpolatedWith (blue, 0.35f * lvl));
-    g.drawText ("PYSCHADELIC", t, juce::Justification::centredLeft);
+    g.drawText ("PSYCHEDELIC", t, juce::Justification::centredLeft);
 
     g.setColour (dim);
     g.setFont (PsyLookAndFeel::mono (10.5f, true));
     g.drawText ("ACID LINE SYNTHESIZER", titleArea.withTrimmedTop (titleArea.getHeight() - 14).toFloat(), juce::Justification::centredLeft);
 }
 
-void PyschadelicEditor::layoutRow (juce::Rectangle<int> row, std::initializer_list<std::pair<Section*, float>> parts)
+void PsychedelicEditor::layoutRow (juce::Rectangle<int> row, std::initializer_list<std::pair<Section*, float>> parts)
 {
     float total = 0.0f;
     for (auto& p : parts) total += p.second;
@@ -461,7 +461,7 @@ void PyschadelicEditor::layoutRow (juce::Rectangle<int> row, std::initializer_li
     }
 }
 
-void PyschadelicEditor::layoutContent()
+void PsychedelicEditor::layoutContent()
 {
     auto r = content.getLocalBounds().reduced (14, 12);
 

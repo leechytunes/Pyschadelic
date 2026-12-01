@@ -1,7 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 
-// Pyschadelic palette: brushed silver panels, black screens, space-blue glow
+// Psychedelic palette: brushed silver panels, black screens, space-blue glow
 namespace psycol
 {
     inline const juce::Colour bg         { 0xff05070d };   // deep space black

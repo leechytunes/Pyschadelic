@@ -6,11 +6,11 @@
 
 // Everything is laid out on a fixed 1440 x 960 "content" panel; the SETTINGS menu scales that panel to
 // 100 / 75 / 50 / 25 % and the plugin window resizes to match.
-class PyschadelicEditor : public juce::AudioProcessorEditor, private juce::Timer
+class PsychedelicEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
-    explicit PyschadelicEditor (PyschadelicProcessor&);
-    ~PyschadelicEditor() override;
+    explicit PsychedelicEditor (PsychedelicProcessor&);
+    ~PsychedelicEditor() override;
 
     void paint (juce::Graphics&) override {}
     void resized() override;
@@ -30,7 +30,7 @@ private:
     void layoutContent();
     void applyGuiScale();
     void audition();                       // start the pattern preview if AUTO-PLAY is on
-    void tool (PyschadelicProcessor::PatternTool t);
+    void tool (PsychedelicProcessor::PatternTool t);
 
     void refreshUserPresets();
     int  totalPresets() const { return Presets::numFactory() + userFiles.size(); }
@@ -41,7 +41,7 @@ private:
     void saveUserPresetDialog();
     void layoutRow (juce::Rectangle<int> row, std::initializer_list<std::pair<Section*, float>> parts);
 
-    PyschadelicProcessor& proc;
+    PsychedelicProcessor& proc;
     PsyLookAndFeel laf;
     Canvas content;
 
@@ -97,5 +97,5 @@ private:
     std::vector<Section*> allSections;
     float phase = 0.0f;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PyschadelicEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PsychedelicEditor)
 };

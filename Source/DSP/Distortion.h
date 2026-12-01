@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "Filter.h"   // fastTanh
 
-// Pyschadelic - 20 distortion models. Pure C++ (no JUCE).
+// Psychedelic - 20 distortion models. Pure C++ (no JUCE).
 //
 // Each model is a waveshaper. "drive" (0..1) sets how hard the signal is pushed into it, the "tone"
 // control rolls off the top end after the shaper (to take the digital fizz off hard models), and "mix"

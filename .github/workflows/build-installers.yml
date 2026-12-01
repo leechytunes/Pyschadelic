@@ -14,13 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the Mac installer (Apple Silicon + Intel)
-        run: OUT="$PWD/Pyschadelic-Installer.pkg" sh Tools/make_installer.sh
+        run: OUT="$PWD/Psychedelic-Installer.pkg" sh Tools/make_installer.sh
       - name: Zip it
-        run: zip Pyschadelic-Mac-Installer.zip Pyschadelic-Installer.pkg
+        run: zip Psychedelic-Mac-Installer.zip Psychedelic-Installer.pkg
       - uses: actions/upload-artifact@v4
         with:
           name: mac
-          path: Pyschadelic-Mac-Installer.zip
+          path: Psychedelic-Mac-Installer.zip
 
   windows:
     runs-on: windows-latest
@@ -33,11 +33,11 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build the Windows installer
-        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Tools\installer\windows\Pyschadelic.iss'
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Tools\installer\windows\Psychedelic.iss'
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: dist/Pyschadelic-Windows-Installer.exe
+          path: dist/Psychedelic-Windows-Installer.exe
 
   publish:
     needs: [mac, windows]

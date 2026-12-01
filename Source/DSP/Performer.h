@@ -6,7 +6,7 @@
 #include "Sequencer.h"
 #include "Arp.h"
 
-// Pyschadelic - the performance logic: incoming MIDI + the optional pattern PREVIEW -> synth.
+// Psychedelic - the performance logic: incoming MIDI + the optional pattern PREVIEW -> synth.
 //
 // The rules (this is what fixes the Ableton problem):
 //   1. MIDI notes ALWAYS play the synth. A MIDI clip in Ableton, a keyboard, the DRAG MIDI file - all work.

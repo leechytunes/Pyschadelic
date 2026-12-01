@@ -5,7 +5,7 @@
 #include "Synth.h"
 #include "Sequencer.h"
 
-// Pyschadelic - offline quality check. Renders a patch with a pattern through the same SynthCore the plugin
+// Psychedelic - offline quality check. Renders a patch with a pattern through the same SynthCore the plugin
 // uses, and measures: raw peak (before the limiter), loudness, clipping, silence and harshness.
 namespace psy
 {

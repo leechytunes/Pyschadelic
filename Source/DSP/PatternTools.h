@@ -4,7 +4,7 @@
 #include "Sequencer.h"
 #include "Randomizer.h"
 
-// Pyschadelic - pattern editing tools (pure C++, unit tested in Tests/pattern_tools_test.cpp).
+// Psychedelic - pattern editing tools (pure C++, unit tested in Tests/pattern_tools_test.cpp).
 // Every tool works on the first `len` steps (the active pattern length) and leaves the rest alone.
 // They build the result off to the side and copy it in step by step, so the sequencer can keep playing safely.
 namespace psy

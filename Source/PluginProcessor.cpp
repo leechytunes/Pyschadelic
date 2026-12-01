@@ -49,7 +49,7 @@ std::unique_ptr<juce::AudioParameterChoice> mkChoice (const char* id, const char
 }
 } // namespace
 
-APVTS::ParameterLayout PyschadelicProcessor::createLayout()
+APVTS::ParameterLayout PsychedelicProcessor::createLayout()
 {
     APVTS::ParameterLayout layout;
 
@@ -159,7 +159,7 @@ APVTS::ParameterLayout PyschadelicProcessor::createLayout()
 }
 
 // ---------------------------------------------------------------------------
-PyschadelicProcessor::PyschadelicProcessor()
+PsychedelicProcessor::PsychedelicProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMS", createLayout())
 {
@@ -168,13 +168,13 @@ PyschadelicProcessor::PyschadelicProcessor()
     loadSettings();
 }
 
-bool PyschadelicProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+bool PsychedelicProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
     const auto out = l.getMainOutputChannelSet();
     return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
 }
 
-void PyschadelicProcessor::prepareToPlay (double sr, int)
+void PsychedelicProcessor::prepareToPlay (double sr, int)
 {
     sampleRateHz = sr;
     performer.prepare (sr);
@@ -184,7 +184,7 @@ void PyschadelicProcessor::prepareToPlay (double sr, int)
 // ---------------------------------------------------------------------------
 // Patch <-> parameters
 // ---------------------------------------------------------------------------
-psy::Patch PyschadelicProcessor::readPatch() const
+psy::Patch PsychedelicProcessor::readPatch() const
 {
     psy::Patch p;
     p.wave = (int) get (PID::wave);       p.tune = get (PID::tune);       p.sub = get (PID::sub);
@@ -213,13 +213,13 @@ psy::Patch PyschadelicProcessor::readPatch() const
     return p;
 }
 
-void PyschadelicProcessor::setParam (const juce::String& id, float realValue)
+void PsychedelicProcessor::setParam (const juce::String& id, float realValue)
 {
     if (auto* p = apvts.getParameter (id))
         p->setValueNotifyingHost (p->convertTo0to1 (realValue));
 }
 
-void PyschadelicProcessor::applyPatch (const psy::Patch& p)
+void PsychedelicProcessor::applyPatch (const psy::Patch& p)
 {
     setParam (PID::wave, (float) p.wave);       setParam (PID::tune, p.tune);          setParam (PID::sub, p.sub);
     setParam (PID::cutoff, p.cutoff);           setParam (PID::res, p.res);            setParam (PID::envmod, p.envmod);
@@ -253,7 +253,7 @@ void PyschadelicProcessor::applyPatch (const psy::Patch& p)
 //   * MIDI notes (Ableton clip, keyboard, DRAG MIDI file) ALWAYS play the synth.
 //   * The internal pattern runs ONLY while PLAY PATTERN (previewOn) is on - the host's play button never starts it.
 // ---------------------------------------------------------------------------
-void PyschadelicProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void PsychedelicProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
@@ -343,7 +343,7 @@ void PyschadelicProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 // ---------------------------------------------------------------------------
 // State + presets
 // ---------------------------------------------------------------------------
-static std::unique_ptr<juce::XmlElement> makeStateXml (PyschadelicProcessor& p)
+static std::unique_ptr<juce::XmlElement> makeStateXml (PsychedelicProcessor& p)
 {
     auto xml = p.apvts.copyState().createXml();
     if (xml != nullptr)
@@ -354,24 +354,24 @@ static std::unique_ptr<juce::XmlElement> makeStateXml (PyschadelicProcessor& p)
     return xml;
 }
 
-static void applyStateXml (PyschadelicProcessor& p, const juce::XmlElement& xml)
+static void applyStateXml (PsychedelicProcessor& p, const juce::XmlElement& xml)
 {
     if (! xml.hasTagName (p.apvts.state.getType().toString())) return;
     if (xml.hasAttribute ("pattern")) p.pattern.fromString (xml.getStringAttribute ("pattern").toStdString());
     p.apvts.replaceState (juce::ValueTree::fromXml (xml));
 }
 
-void PyschadelicProcessor::getStateInformation (juce::MemoryBlock& dest)
+void PsychedelicProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     if (auto xml = makeStateXml (*this)) copyXmlToBinary (*xml, dest);
 }
 
-void PyschadelicProcessor::setStateInformation (const void* data, int size)
+void PsychedelicProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size)) applyStateXml (*this, *xml);
 }
 
-void PyschadelicProcessor::loadFactoryPreset (int index)
+void PsychedelicProcessor::loadFactoryPreset (int index)
 {
     const auto& fp = Presets::factory (index);
     pushUndo();
@@ -382,30 +382,30 @@ void PyschadelicProcessor::loadFactoryPreset (int index)
     setParam (PID::gate, 0.55f);     setParam (PID::transpose, 0.0f);
 }
 
-juce::File PyschadelicProcessor::getUserPresetFolder()
+juce::File PsychedelicProcessor::getUserPresetFolder()
 {
-    // visible and easy to find: Documents/Pyschadelic/User Presets
+    // visible and easy to find: Documents/Psychedelic/User Presets
     return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-               .getChildFile ("Pyschadelic").getChildFile ("User Presets");
+               .getChildFile ("Psychedelic").getChildFile ("User Presets");
 }
 
-juce::File PyschadelicProcessor::getLegacyPresetFolder()
+juce::File PsychedelicProcessor::getLegacyPresetFolder()
 {
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-               .getChildFile ("Pyschadelic").getChildFile ("Presets");
+               .getChildFile ("Psychedelic").getChildFile ("Presets");
 }
 
-bool PyschadelicProcessor::saveUserPreset (const juce::String& name)
+bool PsychedelicProcessor::saveUserPreset (const juce::String& name)
 {
     auto cleaned = juce::File::createLegalFileName (name.trim());
     if (cleaned.isEmpty()) return false;
     auto folder = getUserPresetFolder();
     if (! folder.createDirectory()) return false;
     auto xml = makeStateXml (*this);
-    return xml != nullptr && folder.getChildFile (cleaned + ".pysch").replaceWithText (xml->toString());
+    return xml != nullptr && folder.getChildFile (cleaned + ".psy").replaceWithText (xml->toString());
 }
 
-bool PyschadelicProcessor::loadUserPreset (const juce::File& file)
+bool PsychedelicProcessor::loadUserPreset (const juce::File& file)
 {
     if (auto xml = juce::parseXML (file)) { FadeScope fade (*this); applyStateXml (*this, *xml); return true; }
     return false;
@@ -414,7 +414,7 @@ bool PyschadelicProcessor::loadUserPreset (const juce::File& file)
 // ---------------------------------------------------------------------------
 // Randomizer
 // ---------------------------------------------------------------------------
-void PyschadelicProcessor::randomise (psy::RandomMode mode)
+void PsychedelicProcessor::randomise (psy::RandomMode mode)
 {
     psy::Rnd rng ((unsigned) (juce::Time::currentTimeMillis() & 0x7fffffff) ^ (unsigned) juce::Time::getHighResolutionTicks());
 
@@ -441,7 +441,7 @@ void PyschadelicProcessor::randomise (psy::RandomMode mode)
 }
 
 // A/B compare ---------------------------------------------------------------------------------------------
-void PyschadelicProcessor::switchSlot (int slot)
+void PsychedelicProcessor::switchSlot (int slot)
 {
     slot = juce::jlimit (0, 1, slot);
     if (slot == abActive) return;
@@ -457,13 +457,13 @@ void PyschadelicProcessor::switchSlot (int slot)
 // ---------------------------------------------------------------------------
 // Pattern tools, copy / paste and undo (message thread only)
 // ---------------------------------------------------------------------------
-void PyschadelicProcessor::pushUndo()
+void PsychedelicProcessor::pushUndo()
 {
     undoStack.push_back (pattern.toString() + "|" + std::to_string ((int) get (PID::seqLen)));
     if (undoStack.size() > 32) undoStack.erase (undoStack.begin());
 }
 
-void PyschadelicProcessor::undoPattern()
+void PsychedelicProcessor::undoPattern()
 {
     if (undoStack.empty()) return;
     const auto s = undoStack.back(); undoStack.pop_back();
@@ -472,12 +472,12 @@ void PyschadelicProcessor::undoPattern()
     if (bar != std::string::npos) setParam (PID::seqLen, (float) std::atoi (s.c_str() + bar + 1));
 }
 
-void PyschadelicProcessor::copyPattern()
+void PsychedelicProcessor::copyPattern()
 {
     clipboardText = pattern.toString() + "|" + std::to_string ((int) get (PID::seqLen));
 }
 
-void PyschadelicProcessor::pastePattern()
+void PsychedelicProcessor::pastePattern()
 {
     if (clipboardText.empty()) return;
     pushUndo();
@@ -486,7 +486,7 @@ void PyschadelicProcessor::pastePattern()
     if (bar != std::string::npos) setParam (PID::seqLen, (float) std::atoi (clipboardText.c_str() + bar + 1));
 }
 
-void PyschadelicProcessor::applyPatternTool (PatternTool tool)
+void PsychedelicProcessor::applyPatternTool (PatternTool tool)
 {
     using namespace psy::PatternTools;
     const int len = juce::jlimit (1, 16, (int) get (PID::seqLen));
@@ -515,7 +515,7 @@ void PyschadelicProcessor::applyPatternTool (PatternTool tool)
 // ---------------------------------------------------------------------------
 // MIDI export + settings
 // ---------------------------------------------------------------------------
-bool PyschadelicProcessor::writePatternMidi (const juce::File& file) const
+bool PsychedelicProcessor::writePatternMidi (const juce::File& file) const
 {
     psy::MidiExportSettings s;
     s.length    = juce::jlimit (1, 16, (int) get (PID::seqLen));
@@ -528,13 +528,13 @@ bool PyschadelicProcessor::writePatternMidi (const juce::File& file) const
     return file.replaceWithData (bytes.data(), bytes.size());
 }
 
-juce::File PyschadelicProcessor::settingsFile()
+juce::File PsychedelicProcessor::settingsFile()
 {
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-               .getChildFile ("Pyschadelic").getChildFile ("settings.xml");
+               .getChildFile ("Psychedelic").getChildFile ("settings.xml");
 }
 
-void PyschadelicProcessor::loadSettings()
+void PsychedelicProcessor::loadSettings()
 {
     if (auto xml = juce::parseXML (settingsFile()))
     {
@@ -545,22 +545,22 @@ void PyschadelicProcessor::loadSettings()
     }
 }
 
-void PyschadelicProcessor::setGuiScalePercent (int percent)
+void PsychedelicProcessor::setGuiScalePercent (int percent)
 {
     guiScalePercent = (percent == 75 || percent == 50 || percent == 25) ? percent : 100;
     guiScaleAuto = false;
     saveSettings();
 }
 
-void PyschadelicProcessor::setAutoAudition (bool on)
+void PsychedelicProcessor::setAutoAudition (bool on)
 {
     autoAudition.store (on);
     saveSettings();
 }
 
-void PyschadelicProcessor::saveSettings() const
+void PsychedelicProcessor::saveSettings() const
 {
-    juce::XmlElement xml ("PyschadelicSettings");
+    juce::XmlElement xml ("PsychedelicSettings");
     if (! guiScaleAuto) xml.setAttribute ("guiScale", guiScalePercent);
     xml.setAttribute ("autoAudition", autoAudition.load());
     auto f = settingsFile();
@@ -568,6 +568,6 @@ void PyschadelicProcessor::saveSettings() const
     f.replaceWithText (xml.toString());
 }
 
-juce::AudioProcessorEditor* PyschadelicProcessor::createEditor() { return new PyschadelicEditor (*this); }
+juce::AudioProcessorEditor* PsychedelicProcessor::createEditor() { return new PsychedelicEditor (*this); }
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PyschadelicProcessor(); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new PsychedelicProcessor(); }

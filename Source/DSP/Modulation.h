@@ -3,7 +3,7 @@
 #include <cmath>
 #include "Patch.h"
 
-// Pyschadelic - modulation matrix (pure C++, unit tested in Tests/mod_test.cpp).
+// Psychedelic - modulation matrix (pure C++, unit tested in Tests/mod_test.cpp).
 // Six slots, each: SOURCE -> DESTINATION x AMOUNT (-1..+1). Sources are read every sample.
 namespace psy
 {

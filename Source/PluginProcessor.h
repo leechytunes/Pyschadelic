@@ -10,11 +10,11 @@
 #include "Modulation.h"
 #include "Arp.h"
 
-class PyschadelicProcessor : public juce::AudioProcessor
+class PsychedelicProcessor : public juce::AudioProcessor
 {
 public:
-    PyschadelicProcessor();
-    ~PyschadelicProcessor() override = default;
+    PsychedelicProcessor();
+    ~PsychedelicProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -24,7 +24,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "Pyschadelic"; }
+    const juce::String getName() const override { return "Psychedelic"; }
     bool acceptsMidi() const override  { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
@@ -119,12 +119,12 @@ private:
     float duckGain = 1.0f;
     struct FadeScope
     {
-        explicit FadeScope (PyschadelicProcessor& p) : proc (p) { proc.duckTarget.store (0.0f); juce::Thread::sleep (20); }
+        explicit FadeScope (PsychedelicProcessor& p) : proc (p) { proc.duckTarget.store (0.0f); juce::Thread::sleep (20); }
         ~FadeScope() { proc.duckTarget.store (1.0f); }
-        PyschadelicProcessor& proc;
+        PsychedelicProcessor& proc;
     };
     std::vector<std::string> undoStack;                  // earlier patterns (+ length), newest last
     std::string clipboardText;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PyschadelicProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PsychedelicProcessor)
 };

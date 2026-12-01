@@ -1,5 +1,5 @@
 #pragma once
-// Pyschadelic - one plain struct holding every SOUND setting. Presets, the randomizer, the offline
+// Psychedelic - one plain struct holding every SOUND setting. Presets, the randomizer, the offline
 // quality checker and the plugin's parameters all go through this, so they can never disagree.
 // (Field order matters: the factory preset table fills it positionally.)
 namespace psy
