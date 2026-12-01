@@ -94,8 +94,8 @@ public:
             g.drawLine (c.x + std::sin (a) * r0, c.y - std::cos (a) * r0, c.x + std::sin (a) * r1, c.y - std::cos (a) * r1, 1.6f);
         }
 
-        // knob body: black bezel ring, brushed-silver cap, dark pointer line
-        const float body = radius * 0.74f;
+        // knob body: bevelled silver collar, glossy BLACK cap (your colour theme), glowing space-blue pointer
+        const float body = radius * 0.72f;
         if (glow > 0.01f)                                                         // soft halo behind the knob
             for (int i = 3; i >= 1; --i)
             {
@@ -108,29 +108,30 @@ public:
             g.setColour (juce::Colours::black.withAlpha (0.10f * (float) i));
             g.fillEllipse (c.x - body - 1.0f + (float) (5 - i) * 0.3f, c.y - body + 2.5f + (float) (5 - i) * 0.5f, body * 2.0f + 2.0f, body * 2.0f + 2.0f);
         }
-        const float ring = body + 2.2f;                                           // black bezel with a thin highlight
-        g.setColour (juce::Colour (0xff0b0f17));
-        g.fillEllipse (c.x - ring, c.y - ring, ring * 2.0f, ring * 2.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.22f));
-        g.drawEllipse (c.x - ring, c.y - ring, ring * 2.0f, ring * 2.0f, 1.0f);
+        const float collar = body + 3.0f;                                         // silver collar
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2f5fa), c.x - collar * 0.5f, c.y - collar,
+                                                 juce::Colour (0xff6c7584), c.x + collar * 0.5f, c.y + collar, false));
+        g.fillEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f);
+        g.setColour (juce::Colour (0xff2c3340));
+        g.drawEllipse (c.x - collar, c.y - collar, collar * 2.0f, collar * 2.0f, 1.0f);
 
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff4f6fa), c.x - body * 0.55f, c.y - body * 0.85f,        // silver cap
-                                                 juce::Colour (0xff7f8999), c.x + body * 0.60f, c.y + body * 0.95f, false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4b566a), c.x - body * 0.45f, c.y - body * 0.75f,        // glossy black cap
+                                                 juce::Colour (0xff04070c), c.x + body * 0.55f, c.y + body * 0.95f, true));
         g.fillEllipse (c.x - body, c.y - body, body * 2.0f, body * 2.0f);
-        g.setColour (juce::Colour (0xff4a5362).withAlpha (0.55f));                // subtle inner step on the cap
+        g.setColour (juce::Colours::white.withAlpha (0.12f));                     // inner step on the cap, like the screenshot's knobs
         g.drawEllipse (c.x - body * 0.80f, c.y - body * 0.80f, body * 1.60f, body * 1.60f, 1.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
-        g.drawEllipse (c.x - body * 0.78f, c.y - body * 0.78f + 0.8f, body * 1.56f, body * 1.56f, 0.8f);
+        juce::Path gloss;
+        gloss.addCentredArc (c.x, c.y, body * 0.88f, body * 0.88f, 0.0f, -2.5f, -0.9f, true);
+        g.setColour (juce::Colours::white.withAlpha (0.26f));
+        g.strokePath (gloss, juce::PathStrokeType (body * 0.14f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        juce::Path ptr;                                                           // pointer: a line from the rim toward the centre
-        ptr.addRoundedRectangle (-1.7f, -body + 2.5f, 3.4f, body * 0.62f, 1.7f);
+        juce::Path ptr;                                                           // pointer: bright blue-white line from the rim toward the centre
+        ptr.addRoundedRectangle (-1.8f, -body + 3.0f, 3.6f, body * 0.58f, 1.8f);
         ptr.applyTransform (juce::AffineTransform::rotation (angle).translated (c.x, c.y));
-        g.setColour (blue.withAlpha (0.30f * (1.0f + glow)));
-        g.strokePath (ptr, juce::PathStrokeType (4.0f));
-        g.setColour (juce::Colour (0xff0e1a3a));
+        g.setColour (blue.withAlpha (0.35f * (1.0f + glow)));
+        g.strokePath (ptr, juce::PathStrokeType (4.5f));
+        g.setColour (juce::Colour (0xffeaf3ff));
         g.fillPath (ptr);
-        g.setColour (blue);
-        g.strokePath (ptr, juce::PathStrokeType (0.9f));
     }
 
     // ---- LED style toggle -----------------------------------------------------------

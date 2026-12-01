@@ -26,7 +26,7 @@ public:
         auto r = getLocalBounds().toFloat().reduced (0.5f);
 
         // one flat brushed-silver faceplate panel (neighbouring panels sit almost edge to edge, like a hardware front)
-        g.setGradientFill (juce::ColourGradient (silverHi, 0.0f, r.getY(), silverLo.brighter (0.12f), 0.0f, r.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (silverHi, 0.0f, r.getY(), silverLo, 0.0f, r.getBottom(), false));
         g.fillRoundedRectangle (r, 4.0f);
         g.setColour (juce::Colours::white.withAlpha (0.04f));                      // fine brushed streaks
         for (float y = r.getY() + 3.0f; y < r.getBottom() - 2.0f; y += 3.0f)
