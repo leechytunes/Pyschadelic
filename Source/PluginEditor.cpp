@@ -1,0 +1,540 @@
+#include "PluginEditor.h"
+
+PyschadelicEditor::PyschadelicEditor (PyschadelicProcessor& p)
+    : AudioProcessorEditor (&p), proc (p),
+      wave (p.apvts, PID::wave, "WAVE"), tune (p.apvts, PID::tune, "TUNE"), sub (p.apvts, PID::sub, "SUB"),
+      cutoff (p.apvts, PID::cutoff, "CUTOFF"), res (p.apvts, PID::res, "RESO"), filterDisplay (p.apvts),
+      envmod (p.apvts, PID::envmod, "ENV MOD"), decay (p.apvts, PID::decay, "DECAY"),
+      accent (p.apvts, PID::accent, "ACCENT"), slide (p.apvts, PID::slide, "SLIDE"),
+      distModel (p.apvts, PID::driveMode, "MODEL"), drive (p.apvts, PID::drive, "DRIVE"),
+      distTone (p.apvts, PID::distTone, "TONE"), distMix (p.apvts, PID::distMix, "MIX"),
+      eqLow (p.apvts, PID::eqLow, "LOW"), eqMid (p.apvts, PID::eqMid, "MID"),
+      eqMidHz (p.apvts, PID::eqMidHz, "MID HZ"), eqHigh (p.apvts, PID::eqHigh, "HIGH"),
+      chRate (p.apvts, PID::chRate, "RATE"), chDepth (p.apvts, PID::chDepth, "DEPTH"), chMix (p.apvts, PID::chMix, "MIX"),
+      lfoShape (p.apvts, PID::lfoShape, "SHAPE"), lfoSync (p.apvts, PID::lfo1Sync, "SYNC"), lfoTarget (p.apvts, PID::lfoTarget, "TARGET"),
+      lfoRate (p.apvts, PID::lfoRate, "RATE"), lfoDepth (p.apvts, PID::lfoDepth, "DEPTH"),
+      arpOn (p.apvts, PID::arpOn, "ARP ON"), arpMode (p.apvts, PID::arpMode, "MODE"), arpRate (p.apvts, PID::arpRate, "RATE"),
+      arpOct (p.apvts, PID::arpOct, "OCTAVES"), arpGate (p.apvts, PID::arpGate, "GATE"),
+      arpAccent (p.apvts, PID::arpAccent, "ACCENT"), arpSlide (p.apvts, PID::arpSlide, "SLIDE"), arpLatch (p.apvts, PID::arpLatch, "LATCH"),
+      dlySync (p.apvts, PID::dlySync, "SYNC"), dlyTime (p.apvts, PID::dlyTime, "TIME"),
+      dlyFb (p.apvts, PID::dlyFb, "FEEDBACK"), dlyMix (p.apvts, PID::dlyMix, "MIX"),
+      revSize (p.apvts, PID::revSize, "SIZE"), revDamp (p.apvts, PID::revDamp, "DAMP"), revMix (p.apvts, PID::revMix, "MIX"),
+      level (p.apvts, PID::level, "LEVEL"), limOn (p.apvts, PID::limOn, "LIMITER"),
+      limGain (p.apvts, PID::limGain, "PUSH"), limCeil (p.apvts, PID::limCeil, "CEILING"),
+      tempo (p.apvts, PID::tempo, "TEMPO"), seqLen (p.apvts, PID::seqLen, "LENGTH"), swing (p.apvts, PID::swing, "SWING"),
+      gate (p.apvts, PID::gate, "GATE"), transpose (p.apvts, PID::transpose, "TRANSPOSE"),
+      keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
+      patternEditor (p), midiPad (p), scope (p)
+{
+    setLookAndFeel (&laf);
+    addAndMakeVisible (content);
+    content.onPaint = [this] (juce::Graphics& g) { paintContent (g); };
+
+    // ---- panels --------------------------------------------------------------------------------
+    secOsc.addChild (wave); secOsc.addChild (tune); secOsc.addChild (sub);
+    secFilter.addChild (cutoff); secFilter.addChild (res); secFilter.addChild (filterDisplay, 2.2f);
+    secEnv.addChild (envmod); secEnv.addChild (decay); secEnv.addChild (accent); secEnv.addChild (slide);
+    secDist.addChild (distModel, 1.5f); secDist.addChild (drive); secDist.addChild (distTone); secDist.addChild (distMix);
+    secEq.addChild (eqLow); secEq.addChild (eqMid); secEq.addChild (eqMidHz); secEq.addChild (eqHigh);
+    secChorus.addChild (chRate); secChorus.addChild (chDepth); secChorus.addChild (chMix);
+    secDelay.addChild (dlySync, 1.3f); secDelay.addChild (dlyTime); secDelay.addChild (dlyFb); secDelay.addChild (dlyMix);
+    secReverb.addChild (revSize); secReverb.addChild (revDamp); secReverb.addChild (revMix);
+    secOut.addChild (level); secOut.addChild (limOn, 1.1f); secOut.addChild (limGain); secOut.addChild (limCeil);
+
+    allSections = { &secOsc, &secFilter, &secEnv, &secDist, &secEq, &secChorus, &secDelay, &secReverb, &secOut, &secLfo, &secArp, &secSeq };
+    for (auto* s : allSections) content.addAndMakeVisible (s);
+
+    secLfo.addChild (lfoShape, 1.1f); secLfo.addChild (lfoSync, 1.1f); secLfo.addChild (lfoRate); secLfo.addChild (lfoTarget, 1.2f); secLfo.addChild (lfoDepth);
+    secArp.addChild (arpOn, 1.0f); secArp.addChild (arpMode, 1.4f); secArp.addChild (arpRate, 1.1f); secArp.addChild (arpOct);
+    secArp.addChild (arpGate); secArp.addChild (arpAccent, 1.4f); secArp.addChild (arpSlide, 1.4f); secArp.addChild (arpLatch, 1.0f);
+
+    for (auto* l : { &toolsLabel, &keysLabel })
+    {
+        l->setJustificationType (juce::Justification::centredLeft);
+        l->setFont (PsyLookAndFeel::mono (11.0f, true));
+        l->setColour (juce::Label::textColourId, psycol::dim);
+        l->setInterceptsMouseClicks (false, false);
+        content.addAndMakeVisible (l);
+    }
+
+    // ---- sequencer toolbar ---------------------------------------------------------------------
+    for (juce::Component* c : std::initializer_list<juce::Component*> {
+             &playBtn, &tempo, &seqLen, &swing, &gate, &transpose, &stepBtn, &pianoBtn, &clearBtn,
+             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn,
+             &rotL, &rotR, &octDn, &octUp, &semiDn, &semiUp, &revBtn, &invBtn, &dblBtn, &halfBtn, &mutBtn, &copyBtn, &pasteBtn, &undoBtn, &keyboard })
+        content.addAndMakeVisible (c);
+
+    // AUTO-PLAY: choosing a preset / pressing RANDOMISE / using a pattern tool starts the audition by itself
+    autoBtn.setClickingTogglesState (true);
+    autoBtn.setToggleState (proc.autoAudition.load(), juce::dontSendNotification);
+    autoBtn.onClick = [this] { proc.setAutoAudition (autoBtn.getToggleState()); };
+
+    rotL.onClick   = [this] { tool (PyschadelicProcessor::PatternTool::RotateLeft); };
+    rotR.onClick   = [this] { tool (PyschadelicProcessor::PatternTool::RotateRight); };
+    octDn.onClick  = [this] { tool (PyschadelicProcessor::PatternTool::OctaveDown); };
+    octUp.onClick  = [this] { tool (PyschadelicProcessor::PatternTool::OctaveUp); };
+    semiDn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::SemiDown); };
+    semiUp.onClick = [this] { tool (PyschadelicProcessor::PatternTool::SemiUp); };
+    revBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Reverse); };
+    invBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Invert); };
+    dblBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Double); };
+    halfBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Halve); };
+    mutBtn.onClick = [this] { tool (PyschadelicProcessor::PatternTool::Mutate); };
+    copyBtn.onClick  = [this] { proc.copyPattern(); };
+    pasteBtn.onClick = [this] { proc.pastePattern(); audition(); };
+    undoBtn.onClick  = [this] { proc.undoPattern(); };
+
+    // on-screen test keys: click low on a key for an accent (velocity >= 110)
+    keyboard.setAvailableRange (24, 84);
+    keyboard.setLowestVisibleKey (36);
+    keyboard.setScrollButtonsVisible (false);
+    keyboard.setVelocity (0.85f, true);
+    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, psycol::silverHi);
+    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, psycol::panelDeep);
+    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, psycol::blue.withAlpha (0.7f));
+    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, psycol::blue.withAlpha (0.25f));
+    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, psycol::silverEdge);
+    keyboard.setColour (juce::MidiKeyboardComponent::textLabelColourId, psycol::ink);
+    keyboard.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::black.withAlpha (0.4f));
+    setWantsKeyboardFocus (true);
+
+    // PLAY PATTERN = the only way to start the internal sequencer (Ableton's play button does NOT)
+    playBtn.setClickingTogglesState (true);
+    playBtn.onClick = [this]
+    {
+        proc.previewOn.store (playBtn.getToggleState());
+        playBtn.setButtonText (playBtn.getToggleState() ? "STOP" : "PLAY PATTERN");
+    };
+
+    stepBtn.setClickingTogglesState (true);  pianoBtn.setClickingTogglesState (true);
+    stepBtn.setRadioGroupId (1);             pianoBtn.setRadioGroupId (1);
+    stepBtn.setToggleState (true, juce::dontSendNotification);
+    stepBtn.onClick  = [this] { patternEditor.setView (PatternEditor::View::Step); };
+    pianoBtn.onClick = [this] { patternEditor.setView (PatternEditor::View::Piano); };
+    clearBtn.onClick = [this] { proc.pushUndo(); proc.pattern.clear(); };
+
+    // RANDOMISE with three modes
+    for (auto* b : { &rndSound, &rndPattern, &rndBoth })
+    {
+        b->setClickingTogglesState (true);
+        b->setRadioGroupId (2);
+    }
+    rndBoth.setToggleState (true, juce::dontSendNotification);
+    rndBtn.onClick = [this]
+    {
+        const auto mode = rndSound.getToggleState()   ? psy::RandomMode::Sound
+                        : rndPattern.getToggleState() ? psy::RandomMode::Pattern
+                                                      : psy::RandomMode::Both;
+        proc.randomise (mode);
+        audition();
+        presetBtn.setButtonText ("RANDOM " + juce::String (mode == psy::RandomMode::Sound ? "SOUND"
+                                                         : mode == psy::RandomMode::Pattern ? "PATTERN" : "SOUND + PATTERN"));
+        currentPreset = -1;
+    };
+
+    saveMidiBtn.onClick = [this]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Save pattern as MIDI",
+            juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("Pyschadelic Pattern.mid"), "*.mid");
+        juce::Component::SafePointer<PyschadelicEditor> safe (this);
+        chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                  | juce::FileBrowserComponent::warnAboutOverwriting,
+                              [safe] (const juce::FileChooser& fc)
+                              {
+                                  const auto f = fc.getResult();
+                                  if (safe.getComponent() != nullptr && f != juce::File())
+                                      safe->proc.writePatternMidi (f.withFileExtension ("mid"));
+                              });
+    };
+
+    // ---- header ------------------------------------------------------------------------------
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &logo, &scope, &presetBtn, &prevBtn, &nextBtn, &saveBtn, &settingsBtn, &abA, &abB })
+        content.addAndMakeVisible (c);
+    for (auto* b : { &abA, &abB }) { b->setClickingTogglesState (true); b->setRadioGroupId (7); }
+    abA.setToggleState (proc.getActiveSlot() == 0, juce::dontSendNotification);
+    abB.setToggleState (proc.getActiveSlot() == 1, juce::dontSendNotification);
+    abA.onClick = [this] { if (abA.getToggleState()) proc.switchSlot (0); };
+    abB.onClick = [this] { if (abB.getToggleState()) proc.switchSlot (1); };
+    refreshUserPresets();
+    presetBtn.onClick   = [this] { showPresetMenu(); };
+    prevBtn.onClick     = [this] { stepPreset (-1); };
+    nextBtn.onClick     = [this] { stepPreset (+1); };
+    saveBtn.onClick     = [this] { saveUserPresetDialog(); };
+    settingsBtn.onClick = [this] { showSettingsMenu(); };
+
+    setResizable (false, false);
+    applyGuiScale();
+    startTimerHz (30);
+}
+
+PyschadelicEditor::~PyschadelicEditor()
+{
+    setLookAndFeel (nullptr);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// GUI size
+// ---------------------------------------------------------------------------------------------------
+void PyschadelicEditor::applyGuiScale()
+{
+    scalePct = proc.getGuiScalePercent();
+    if (proc.isGuiScaleAutomatic())                       // nothing chosen yet: use the biggest size that fits this screen
+    {
+        scalePct = 25;
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        {
+            const auto area = d->userArea;
+            for (int pct : { 100, 75, 50 })
+                if (kBaseW * pct / 100 <= area.getWidth() - 20 && kBaseH * pct / 100 <= area.getHeight() - 45) { scalePct = pct; break; }
+        }
+        else scalePct = 75;
+    }
+    const float s = (float) scalePct / 100.0f;
+    setSize (juce::roundToInt ((float) kBaseW * s), juce::roundToInt ((float) kBaseH * s));
+}
+
+void PyschadelicEditor::resized()
+{
+    const float s = (float) getWidth() / (float) kBaseW;
+    content.setTransform (juce::AffineTransform());
+    content.setBounds (0, 0, kBaseW, kBaseH);
+    content.setTransform (juce::AffineTransform::scale (s));
+    layoutContent();
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Presets: 6 factory folders (20 each) + USER folder
+// ---------------------------------------------------------------------------------------------------
+void PyschadelicEditor::refreshUserPresets()
+{
+    userFiles.clear();
+    auto add = [this] (const juce::File& dir)
+    {
+        if (dir.isDirectory())
+            for (auto& f : dir.findChildFiles (juce::File::findFiles, false, "*.pysch")) userFiles.addIfNotAlreadyThere (f);
+    };
+    add (PyschadelicProcessor::getUserPresetFolder());
+    add (PyschadelicProcessor::getLegacyPresetFolder());      // presets saved by earlier versions still show up
+    userFiles.sort();
+}
+
+void PyschadelicEditor::loadPresetByIndex (int idx)
+{
+    const int nf = Presets::numFactory();
+    if (idx < 0 || idx >= totalPresets()) return;
+
+    juce::String label;
+    if (idx < nf)
+    {
+        proc.loadFactoryPreset (idx);
+        label = juce::String (Presets::categoryName (Presets::categoryOf (idx))) + "  >  " + Presets::factory (idx).name;
+    }
+    else
+    {
+        const auto f = userFiles[idx - nf];
+        if (! proc.loadUserPreset (f)) return;
+        label = "User  >  " + f.getFileNameWithoutExtension();
+    }
+    currentPreset = idx;
+    presetBtn.setButtonText (label.toUpperCase());
+    audition();
+}
+
+void PyschadelicEditor::showPresetMenu()
+{
+    refreshUserPresets();
+    juce::PopupMenu menu;
+    const int per = Presets::perCategory();
+
+    for (int c = 0; c < Presets::numCategories(); ++c)
+    {
+        juce::PopupMenu folder;
+        for (int k = 0; k < per; ++k)
+        {
+            const int idx = c * per + k;
+            folder.addItem (idx + 1, Presets::factory (idx).name, true, idx == currentPreset);
+        }
+        menu.addSubMenu (Presets::categoryName (c), folder);
+    }
+
+    juce::PopupMenu user;                                          // always shown, even when empty
+    if (userFiles.isEmpty()) user.addItem (-1, "(no saved presets yet - press SAVE)", false, false);
+    for (int i = 0; i < userFiles.size(); ++i)
+        user.addItem (1001 + i, userFiles[i].getFileNameWithoutExtension(), true, Presets::numFactory() + i == currentPreset);
+    user.addSeparator();
+    user.addItem (2001, "Open user preset folder...");
+    menu.addSeparator();
+    menu.addSubMenu ("USER", user);
+
+    juce::Component::SafePointer<PyschadelicEditor> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetBtn).withMinimumWidth (presetBtn.getWidth()),
+                        [safe] (int result)
+                        {
+                            if (safe.getComponent() == nullptr || result <= 0) return;
+                            if (result == 2001)
+                            {
+                                auto dir = PyschadelicProcessor::getUserPresetFolder();
+                                dir.createDirectory();
+                                dir.revealToUser();
+                            }
+                            else if (result >= 1001) safe->loadPresetByIndex (Presets::numFactory() + (result - 1001));
+                            else                     safe->loadPresetByIndex (result - 1);
+                        });
+}
+
+void PyschadelicEditor::stepPreset (int delta)
+{
+    refreshUserPresets();
+    const int n = totalPresets();
+    if (n <= 0) return;
+    const int idx = (currentPreset < 0) ? (delta > 0 ? 0 : n - 1) : (currentPreset + delta + n) % n;
+    loadPresetByIndex (idx);
+}
+
+// SAVE: a native "save as" box opens inside the USER PRESET FOLDER; type a name.
+void PyschadelicEditor::saveUserPresetDialog()
+{
+    auto folder = PyschadelicProcessor::getUserPresetFolder();
+    folder.createDirectory();
+    presetChooser = std::make_unique<juce::FileChooser> ("Save preset - type a name", folder.getChildFile ("My Preset.pysch"), "*.pysch");
+
+    juce::Component::SafePointer<PyschadelicEditor> safe (this);
+    presetChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                    | juce::FileBrowserComponent::warnAboutOverwriting,
+                                [safe] (const juce::FileChooser& fc)
+                                {
+                                    if (safe.getComponent() == nullptr) return;
+                                    const auto f = fc.getResult();
+                                    if (f == juce::File()) return;
+                                    const auto name = f.getFileNameWithoutExtension();
+                                    if (! safe->proc.saveUserPreset (name)) return;
+
+                                    safe->refreshUserPresets();
+                                    const auto legal = juce::File::createLegalFileName (name);
+                                    for (int i = 0; i < safe->userFiles.size(); ++i)
+                                        if (safe->userFiles[i].getFileNameWithoutExtension() == legal)
+                                            safe->currentPreset = Presets::numFactory() + i;
+                                    safe->presetBtn.setButtonText (("User  >  " + name).toUpperCase());
+                                });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------------------------------
+void PyschadelicEditor::showSettingsMenu()
+{
+    juce::PopupMenu m;
+    m.addSectionHeader ("GUI SIZE");
+    for (int pct : { 100, 75, 50, 25 })
+        m.addItem (pct, juce::String (pct) + "%", true, scalePct == pct);
+    m.addSeparator();
+    m.addItem (3001, "Auto-play pattern when choosing a preset / randomising", true, proc.autoAudition.load());
+    m.addItem (2001, "Open user preset folder...");
+
+    juce::Component::SafePointer<PyschadelicEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn),
+                     [safe] (int result)
+                     {
+                         if (safe.getComponent() == nullptr || result <= 0) return;
+                         if (result == 3001)
+                         {
+                             safe->proc.setAutoAudition (! safe->proc.autoAudition.load());
+                             safe->autoBtn.setToggleState (safe->proc.autoAudition.load(), juce::dontSendNotification);
+                         }
+                         else if (result == 2001)
+                         {
+                             auto dir = PyschadelicProcessor::getUserPresetFolder();
+                             dir.createDirectory();
+                             dir.revealToUser();
+                         }
+                         else
+                         {
+                             safe->proc.setGuiScalePercent (result);
+                             safe->applyGuiScale();
+                         }
+                     });
+}
+
+// ---------------------------------------------------------------------------------------------------
+void PyschadelicEditor::audition()
+{
+    if (proc.autoAudition.load()) proc.startAudition();
+}
+
+void PyschadelicEditor::tool (PyschadelicProcessor::PatternTool t)
+{
+    proc.applyPatternTool (t);
+    audition();
+}
+
+// SPACE = start / stop the pattern audition (when the plugin window has keyboard focus)
+bool PyschadelicEditor::keyPressed (const juce::KeyPress& k)
+{
+    if (k == juce::KeyPress::spaceKey)
+    {
+        proc.previewOn.store (! proc.previewOn.load());
+        return true;
+    }
+    return false;
+}
+
+void PyschadelicEditor::timerCallback()
+{
+    phase += 0.09f;
+    const float lvl = juce::jlimit (0.0f, 1.0f, proc.outputLevel.load (std::memory_order_relaxed) * 2.0f);
+    logo.setPulse (lvl);
+
+    const int count = proc.midiActivity.load (std::memory_order_relaxed);
+    if (count != lastMidiCount) { lastMidiCount = count; midiFlash = 1.0f; }
+    midiFlash = std::max (0.0f, midiFlash - 0.12f);
+    midiLed.setLevel (midiFlash);
+
+    const bool previewing = proc.previewOn.load();                 // keep the button right if state changed elsewhere
+    if (playBtn.getToggleState() != previewing)
+    {
+        playBtn.setToggleState (previewing, juce::dontSendNotification);
+        playBtn.setButtonText (previewing ? "STOP" : "PLAY PATTERN");
+    }
+    undoBtn.setEnabled (proc.canUndo());
+    pasteBtn.setEnabled (proc.canPaste());
+    content.repaint (titleArea);
+}
+
+void PyschadelicEditor::paintContent (juce::Graphics& g)
+{
+    using namespace psycol;
+    const int W = kBaseW, H = kBaseH;
+
+    // deep-space backdrop
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0b1533), 0.0f, 0.0f, bg, 0.0f, (float) H, false));
+    g.fillAll();
+
+    juce::Random stars (2112);                                       // fixed seed: stars never jump around
+    for (int i = 0; i < 140; ++i)
+    {
+        const float x = stars.nextFloat() * (float) W, y = stars.nextFloat() * (float) H;
+        const float a = 0.10f + 0.45f * stars.nextFloat(), sz = 0.8f + 1.4f * stars.nextFloat();
+        g.setColour (juce::Colours::white.withAlpha (a));
+        g.fillEllipse (x, y, sz, sz);
+    }
+
+    g.setGradientFill (juce::ColourGradient (blue.withAlpha (0.18f), (float) W * 0.12f, 20.0f,
+                                             juce::Colours::transparentBlack, (float) W * 0.12f, 210.0f, true));
+    g.fillRect (0, 0, W, 220);
+
+    // depth: soft shadow under every panel so they sit above the background
+    juce::DropShadow shadow (juce::Colours::black.withAlpha (0.65f), 12, { 0, 5 });
+    for (auto* s : allSections) shadow.drawForRectangle (g, s->getBounds());
+
+    // title: silver lettering with a pulsing blue glow
+    const float lvl   = juce::jlimit (0.0f, 1.0f, proc.outputLevel.load (std::memory_order_relaxed) * 2.0f);
+    const float pulse = 0.55f + 0.25f * std::sin (phase) + 0.35f * lvl;
+    auto t = titleArea.toFloat();
+    g.setFont (PsyLookAndFeel::mono (34.0f, true));
+    for (int i = 4; i >= 1; --i)
+    {
+        g.setColour (blue.withAlpha (0.07f * (float) i * pulse));
+        g.drawText ("PYSCHADELIC", t.expanded ((float) i * 0.8f), juce::Justification::centredLeft);
+    }
+    g.setColour (juce::Colours::black.withAlpha (0.6f));              // 3D: dark extrusion under the lettering
+    g.drawText ("PYSCHADELIC", t.translated (1.5f, 2.5f), juce::Justification::centredLeft);
+    g.setColour (silverHi.interpolatedWith (blue, 0.35f * lvl));
+    g.drawText ("PYSCHADELIC", t, juce::Justification::centredLeft);
+
+    g.setColour (dim);
+    g.setFont (PsyLookAndFeel::mono (10.5f, true));
+    g.drawText ("ACID LINE SYNTHESIZER", titleArea.withTrimmedTop (titleArea.getHeight() - 14).toFloat(), juce::Justification::centredLeft);
+}
+
+void PyschadelicEditor::layoutRow (juce::Rectangle<int> row, std::initializer_list<std::pair<Section*, float>> parts)
+{
+    float total = 0.0f;
+    for (auto& p : parts) total += p.second;
+    const int gap = 8;
+    const float unit = (float) (row.getWidth() - gap * ((int) parts.size() - 1)) / total;
+    float x = (float) row.getX();
+    for (auto& p : parts)
+    {
+        const int w = juce::roundToInt (unit * p.second);
+        p.first->setBounds ((int) x, row.getY(), w, row.getHeight());
+        x += unit * p.second + (float) gap;
+    }
+}
+
+void PyschadelicEditor::layoutContent()
+{
+    auto r = content.getLocalBounds().reduced (14, 12);
+
+    // ---- header: logo | title | preset bar | scope -------------------------------------------------
+    auto h = r.removeFromTop (74);
+    logo.setBounds (h.removeFromLeft (74).reduced (2));
+    h.removeFromLeft (8);
+    titleArea = h.removeFromLeft (360);
+    scope.setBounds (h.removeFromRight (230).reduced (0, 6));
+    h.removeFromRight (12);
+    auto bar = h.withSizeKeepingCentre (h.getWidth(), 30);
+    prevBtn.setBounds (bar.removeFromLeft (32));      bar.removeFromLeft (4);
+    settingsBtn.setBounds (bar.removeFromRight (92)); bar.removeFromRight (4);
+    saveBtn.setBounds (bar.removeFromRight (60));     bar.removeFromRight (8);
+    abB.setBounds (bar.removeFromRight (30));         bar.removeFromRight (2);
+    abA.setBounds (bar.removeFromRight (30));         bar.removeFromRight (8);
+    nextBtn.setBounds (bar.removeFromRight (32));     bar.removeFromRight (4);
+    presetBtn.setBounds (bar);
+    r.removeFromTop (8);
+
+    // ---- rows of panels -----------------------------------------------------------------------------
+    const int rowH = 140, gap = 8;
+    auto row1 = r.removeFromTop (rowH);  r.removeFromTop (gap);
+    auto row2 = r.removeFromTop (rowH);  r.removeFromTop (gap);
+    auto row3 = r.removeFromTop (rowH);  r.removeFromTop (gap);
+    layoutRow (row1, { { &secOsc, 3.4f }, { &secFilter, 5.2f }, { &secEnv, 4.4f }, { &secDist, 5.0f } });
+    layoutRow (row2, { { &secEq, 4.0f }, { &secChorus, 3.0f }, { &secDelay, 4.6f }, { &secReverb, 3.0f }, { &secOut, 5.2f } });
+    layoutRow (row3, { { &secLfo, 5.2f }, { &secArp, 9.0f } });
+
+    // ---- sequencer panel -----------------------------------------------------------------------------
+    secSeq.setBounds (r);
+    auto inner = r.withTrimmedTop (26).reduced (10, 4);
+
+    struct Slot { juce::Component* c; float w; bool button; };
+    auto placeRow = [] (juce::Rectangle<int> area, std::initializer_list<Slot> slots)
+    {
+        float total = 0.0f;
+        for (auto& s : slots) total += s.w;
+        const float unit = (float) area.getWidth() / total;
+        float x = (float) area.getX();
+        for (auto& s : slots)
+        {
+            const int w = juce::roundToInt (unit * s.w);
+            juce::Rectangle<int> b ((int) x, area.getY(), w, area.getHeight());
+            s.c->setBounds (s.button ? b.withSizeKeepingCentre (b.getWidth() - 6, 26) : b.reduced (2, 0));
+            x += unit * s.w;
+        }
+    };
+    placeRow (inner.removeFromTop (38), { { &playBtn, 1.5f, true }, { &autoBtn, 1.1f, true }, { &tempo, 1.2f, false }, { &seqLen, 1.2f, false }, { &swing, 1.2f, false },
+                                          { &gate, 1.2f, false }, { &transpose, 1.2f, false }, { &stepBtn, 0.8f, true },
+                                          { &pianoBtn, 0.8f, true }, { &clearBtn, 0.8f, true } });
+    inner.removeFromTop (2);
+    placeRow (inner.removeFromTop (34), { { &rndBtn, 1.5f, true }, { &rndSound, 0.9f, true }, { &rndPattern, 1.0f, true }, { &rndBoth, 0.8f, true },
+                                          { &midiPad, 1.4f, true }, { &saveMidiBtn, 1.1f, true }, { &midiLed, 1.0f, false } });
+    inner.removeFromTop (4);
+
+    // pattern tools strip
+    {
+        auto strip = inner.removeFromTop (30);
+        toolsLabel.setBounds (strip.removeFromLeft (110));
+        placeRow (strip, { { &rotL, 0.9f, true }, { &rotR, 0.9f, true }, { &octDn, 0.9f, true }, { &octUp, 0.9f, true }, { &semiDn, 0.9f, true }, { &semiUp, 0.9f, true },
+                           { &revBtn, 1.0f, true }, { &invBtn, 0.95f, true }, { &dblBtn, 0.6f, true }, { &halfBtn, 0.6f, true }, { &mutBtn, 1.0f, true },
+                           { &copyBtn, 0.85f, true }, { &pasteBtn, 0.85f, true }, { &undoBtn, 0.85f, true } });
+        inner.removeFromTop (4);
+    }
+
+    // test keys along the bottom
+    {
+        auto keys = inner.removeFromBottom (56);
+        keysLabel.setBounds (keys.removeFromLeft (110));
+        keyboard.setKeyWidth ((float) keys.getWidth() / 36.0f);        // 61 keys (C1..C6) -> about 36 white keys visible
+        keyboard.setBounds (keys);
+        inner.removeFromBottom (4);
+    }
+    patternEditor.setBounds (inner);
+}

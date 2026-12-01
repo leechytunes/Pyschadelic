@@ -1,0 +1,53 @@
+# Builds the Mac installer and the Windows installer on GitHub's own computers, and attaches both to a Release.
+#   * Test it:   Actions tab -> "Build installers" -> Run workflow   (files appear at the bottom of the run page)
+#   * Publish:   Releases -> Draft a new release -> pick a tag like v3.1.0 -> Publish release   (files are added to that release)
+name: Build installers
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Mac installer (Apple Silicon + Intel)
+        run: OUT="$PWD/Pyschadelic-Installer.pkg" sh Tools/make_installer.sh
+      - name: Zip it
+        run: zip Pyschadelic-Mac-Installer.zip Pyschadelic-Installer.pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: Pyschadelic-Mac-Installer.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build the Windows installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Tools\installer\windows\Pyschadelic.iss'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Pyschadelic-Windows-Installer.exe
+
+  publish:
+    needs: [mac, windows]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
