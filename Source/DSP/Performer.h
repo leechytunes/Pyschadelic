@@ -33,6 +33,7 @@ struct BlockContext
     bool hostPlaying = false, hasPpq = false, hasBpm = false;
     double hostPpq = 0.0, hostBpm = 120.0;
     bool preview = false, keySeq = false;
+    bool hostSync = true;                  // true: follow the project tempo/beat grid when the host gives one; false: use the TEMPO slider
     int seqLen = 16; float swing = 0.0f, gate = 0.55f; int transpose = 0;
     ArpSettings arp;
 };
@@ -59,11 +60,12 @@ public:
     // renders n samples into L / R (R may be null for mono)
     void process (const Patch& patch, const BlockContext& c, const MidiEvent* ev, int numEvents, float* outL, float* outR, int n)
     {
-        const double bpm = c.hasBpm ? c.hostBpm : (double) patch.tempo;
+        const bool useHost = c.hostSync && c.hasBpm;
+        const double bpm = useHost ? c.hostBpm : (double) patch.tempo;
         bpmUsed = bpm;
         keyRun = c.keySeq && ! c.arp.on;                           // keys play the pattern (not while the arp owns the keys)
         const bool seqMode = c.preview || keyRun;
-        const bool hostClock = seqMode && c.hostPlaying && c.hasPpq;
+        const bool hostClock = seqMode && c.hostPlaying && c.hasPpq && c.hostSync;
 
         if (wasHostPlaying && ! c.hostPlaying && ! seqMode)      // transport stopped: release anything the host left on
         {
@@ -91,7 +93,7 @@ public:
         else if (arpOn && arpLatch != wasArpLatch)
             arp.setLatch (arpLatch);
         wasArpOn = arpOn; wasArpLatch = arpLatch;
-        const bool arpHost = c.hostPlaying && c.hasPpq;
+        const bool arpHost = c.hostPlaying && c.hasPpq && c.hostSync;
 
         double ppq = hostClock ? c.hostPpq : internalPpq;
         const double ppqStep = bpm / 60.0 / fs;

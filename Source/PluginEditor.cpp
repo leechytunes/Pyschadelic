@@ -60,7 +60,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     // ---- sequencer toolbar ---------------------------------------------------------------------
     for (juce::Component* c : std::initializer_list<juce::Component*> {
              &playBtn, &tempo, &seqLen, &swing, &gate, &transpose, &stepBtn, &pianoBtn, &clearBtn,
-             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn, &keySeqBtn,
+             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn, &keySeqBtn, &syncBtn,
              &rotL, &rotR, &octDn, &octUp, &semiDn, &semiUp, &revBtn, &invBtn, &dblBtn, &halfBtn, &mutBtn, &copyBtn, &pasteBtn, &undoBtn, &keyboard })
         content.addAndMakeVisible (c);
 
@@ -72,6 +72,10 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     // KEYS = PATTERN: playing a key on your MIDI keyboard plays the pattern, transposed to that key (C2 = as written)
     keySeqBtn.setClickingTogglesState (true);
     keySeqBtn.setTooltip ("ON: hold a key on your MIDI keyboard to play the pattern, transposed to that key (C2 = as written). OFF: keys just play notes.");
+    // HOST BPM: on = follow the project tempo (Ableton), off = the TEMPO slider sets the speed
+    syncBtn.setClickingTogglesState (true);
+    syncBtn.setTooltip ("ON: the pattern follows your DAW's tempo. OFF: the TEMPO slider sets the speed.");
+    syncAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, PID::tempoSync, syncBtn);
     keySeqAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, PID::keySeq, keySeqBtn);
 
     rotL.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateLeft); };
@@ -515,7 +519,7 @@ void PsychedelicEditor::layoutContent()
             x += unit * s.w;
         }
     };
-    placeRow (inner.removeFromTop (38), { { &playBtn, 1.5f, true }, { &autoBtn, 1.1f, true }, { &tempo, 1.2f, false }, { &seqLen, 1.2f, false }, { &swing, 1.2f, false },
+    placeRow (inner.removeFromTop (38), { { &playBtn, 1.5f, true }, { &autoBtn, 1.1f, true }, { &syncBtn, 1.0f, true }, { &tempo, 1.2f, false }, { &seqLen, 1.2f, false }, { &swing, 1.2f, false },
                                           { &gate, 1.2f, false }, { &transpose, 1.2f, false }, { &stepBtn, 0.8f, true },
                                           { &pianoBtn, 0.8f, true }, { &clearBtn, 0.8f, true } });
     inner.removeFromTop (2);

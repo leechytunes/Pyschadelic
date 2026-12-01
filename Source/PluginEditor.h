@@ -73,6 +73,8 @@ private:
     juce::TextButton saveMidiBtn { "SAVE .MID" };
     juce::TextButton autoBtn { "AUTO-PLAY" };
     juce::TextButton keySeqBtn { "KEYS = PATTERN" };
+    juce::TextButton syncBtn { "HOST BPM" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keySeqAttach;
     // pattern tools
     juce::Label toolsLabel { {}, "PATTERN TOOLS" }, keysLabel { {}, "TEST KEYS" };

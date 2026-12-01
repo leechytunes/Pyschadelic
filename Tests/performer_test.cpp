@@ -22,15 +22,16 @@ struct Sim
     Performer p; Pattern pat; double fs = 44100.0; Patch patch;
     std::vector<float> out;
     Sim() { p.setPattern (&pat); p.prepare (fs); patch.res = 0.3f; patch.cutoff = 3000.0f; patch.envmod = 0.2f; patch.limOn = 0; patch.dlyMix = 0; patch.revMix = 0; patch.drive = 0; patch.tempo = 120; patch.level = 0; }
+    void setTempo (float t) { patch.tempo = t; }
 
-    bool keySeq = false;
+    bool keySeq = false, hostSync = true; double slider = 120.0;
     void run (double seconds, bool hostPlaying, bool preview, const std::vector<std::pair<long, MidiEvent>>& events, double startPpq = 0.0, bool hasPpq = true)
     {
         const int B = 512; long total = (long) (seconds * fs), t = 0; double ppq = startPpq; const double bpm = 120.0;
         while (t < total)
         {
             const int n = (int) std::min<long> (B, total - t);
-            BlockContext c; c.hostPlaying = hostPlaying; c.hasPpq = hasPpq; c.hostPpq = ppq; c.hasBpm = true; c.hostBpm = bpm; c.preview = preview; c.keySeq = keySeq;
+            BlockContext c; c.hostPlaying = hostPlaying; c.hasPpq = hasPpq; c.hostPpq = ppq; c.hasBpm = true; c.hostBpm = bpm; c.preview = preview; c.keySeq = keySeq; c.hostSync = hostSync;
             std::vector<MidiEvent> ev; for (auto& e : events) if (e.first >= t && e.first < t + n) { MidiEvent m = e.second; m.pos = (int) (e.first - t); ev.push_back (m); }
             std::vector<float> L ((size_t) n), R ((size_t) n);
             p.process (patch, c, ev.data(), (int) ev.size(), L.data(), R.data(), n);
@@ -108,6 +109,16 @@ int main()
       CHECK (std::fabs (fb - 65.4) < 3.0 && std::fabs (fc - 98.0) < 4.0, "pattern is transposed to the key that is held");
       Sim d; d.keySeq = false; d.pat.loadText ("C C C C C C C C C C C C C C C C"); d.run (1.0, false, false, { { 0, Sim::on (43) } });
       CHECK (d.p.currentStep() == -1, "with the switch OFF keys just play notes (no pattern)"); }
+
+    printf ("11) TEMPO slider: with HOST BPM off the slider sets the speed even inside a host\n");
+    { auto stepsIn = [] (bool sync, float tempo) { Sim s; s.hostSync = sync; s.setTempo (tempo); s.run (4.0, true, true, {}); return s.p.noteOns() + (int) s.p.lastBpm(); };
+      Sim a; a.hostSync = false; a.setTempo (60.0f); a.run (1.0, true, true, {});
+      Sim b; b.hostSync = false; b.setTempo (180.0f); b.run (1.0, true, true, {});
+      Sim c; c.hostSync = true;  c.setTempo (60.0f); c.run (1.0, true, true, {});
+      (void) stepsIn;
+      printf ("  tempo used: slider60 %.0f, slider180 %.0f, host-follow %.0f (host says 120)\n", a.p.lastBpm(), b.p.lastBpm(), c.p.lastBpm());
+      CHECK (std::fabs (a.p.lastBpm() - 60.0) < 0.01 && std::fabs (b.p.lastBpm() - 180.0) < 0.01, "slider tempo is used when HOST BPM is off");
+      CHECK (std::fabs (c.p.lastBpm() - 120.0) < 0.01, "host tempo is used when HOST BPM is on"); }
 
     printf ("%s (%d problems)\n", bad ? "FAILED" : "ALL OK", bad);
     return bad;
