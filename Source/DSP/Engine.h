@@ -23,6 +23,7 @@ struct VoiceParams
     float slideSec   = 0.06f;
     float level      = 0.7f;     // linear
     int   distModel  = 0;
+    float distLowCut = 20.0f;
     float distDrive  = 0.0f, distTone = 0.8f, distMix = 1.0f;
     // modulation (already scaled)
     float lfoCutoffOct = 0.0f, lfoResonance = 0.0f, lfoPitchSemis = 0.0f;
@@ -101,6 +102,7 @@ public:
 
         const float f = currentFreq * std::exp2 ((p.tuneSemis + p.lfoPitchSemis) / 12.0f);
         dist.setTone (p.distTone);
+        dist.setLowCut (p.distLowCut);
 
         float buf[kOversample];
         for (int i = 0; i < kOversample; ++i)

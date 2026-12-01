@@ -15,6 +15,7 @@ inline VoiceParams voiceFromPatch (const Patch& p)
     v.accentAmt = p.accent; v.slideSec = p.slide;
     v.level = std::pow (10.0f, p.level / 20.0f);
     v.distModel = p.distModel; v.distDrive = p.drive; v.distTone = p.distTone; v.distMix = p.distMix;
+    v.distLowCut = p.distLowCut;
     return v;
 }
 

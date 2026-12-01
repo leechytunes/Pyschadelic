@@ -49,18 +49,18 @@ private:
     Section secOsc { "OSCILLATOR" }, secFilter { "FILTER" }, secEnv { "ENVELOPE" },
             secDist { "DISTORTION" }, secEq { "EQ" }, secChorus { "CHORUS" },
             secDelay { "DELAY" }, secReverb { "REVERB" }, secOut { "LIMITER & OUTPUT" },
-            secLfo { "LFO" }, secArp { "ARPEGGIATOR" },
+            secLfo { "LFO" }, secArp { "PLAY MODE + ARP" },
             secSeq { "SEQUENCER", false };
 
     ChoiceBox wave;  Knob tune, sub;
     Knob cutoff, res;  FilterDisplay filterDisplay;
     Knob envmod, decay, accent, slide;
-    ChoiceBox distModel;  Knob drive, distTone, distMix;
+    ChoiceBox distModel;  Knob drive, distTone, distMix, distLowCut;
     Knob eqLow, eqMid, eqMidHz, eqHigh;
     Knob chRate, chDepth, chMix;
     ChoiceBox lfoShape, lfoSync, lfoTarget;  Knob lfoRate, lfoDepth;
     // arpeggiator
-    ToggleBox arpOn;  ChoiceBox arpMode, arpRate;  Knob arpOct, arpGate;  ChoiceBox arpAccent, arpSlide;  ToggleBox arpLatch;
+    ModeDial playMode;  ChoiceBox arpMode, arpRate;  Knob arpOct, arpGate;  ChoiceBox arpAccent, arpSlide;  ToggleBox arpLatch;
     ChoiceBox dlySync;  Knob dlyTime, dlyFb, dlyMix;
     Knob revSize, revDamp, revMix;
     Knob level;  ToggleBox limOn;  Knob limGain, limCeil;
@@ -72,10 +72,8 @@ private:
     juce::TextButton rndBtn { "RANDOMISE" }, rndSound { "SOUND" }, rndPattern { "PATTERN" }, rndBoth { "BOTH" };
     juce::TextButton saveMidiBtn { "SAVE .MID" };
     juce::TextButton autoBtn { "AUTO-PLAY" };
-    juce::TextButton keySeqBtn { "KEYS = PATTERN" };
     juce::TextButton syncBtn { "HOST BPM" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttach;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keySeqAttach;
     // pattern tools
     juce::Label toolsLabel { {}, "PATTERN TOOLS" }, keysLabel { {}, "TEST KEYS" };
     juce::TextButton abA { "A" }, abB { "B" };

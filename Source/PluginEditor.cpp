@@ -7,13 +7,13 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
       envmod (p.apvts, PID::envmod, "ENV MOD"), decay (p.apvts, PID::decay, "DECAY"),
       accent (p.apvts, PID::accent, "ACCENT"), slide (p.apvts, PID::slide, "SLIDE"),
       distModel (p.apvts, PID::driveMode, "MODEL"), drive (p.apvts, PID::drive, "DRIVE"),
-      distTone (p.apvts, PID::distTone, "TONE"), distMix (p.apvts, PID::distMix, "MIX"),
+      distTone (p.apvts, PID::distTone, "TONE"), distMix (p.apvts, PID::distMix, "MIX"), distLowCut (p.apvts, PID::distLowCut, "LOW CUT"),
       eqLow (p.apvts, PID::eqLow, "LOW"), eqMid (p.apvts, PID::eqMid, "MID"),
       eqMidHz (p.apvts, PID::eqMidHz, "MID HZ"), eqHigh (p.apvts, PID::eqHigh, "HIGH"),
       chRate (p.apvts, PID::chRate, "RATE"), chDepth (p.apvts, PID::chDepth, "DEPTH"), chMix (p.apvts, PID::chMix, "MIX"),
       lfoShape (p.apvts, PID::lfoShape, "SHAPE"), lfoSync (p.apvts, PID::lfo1Sync, "SYNC"), lfoTarget (p.apvts, PID::lfoTarget, "TARGET"),
       lfoRate (p.apvts, PID::lfoRate, "RATE"), lfoDepth (p.apvts, PID::lfoDepth, "DEPTH"),
-      arpOn (p.apvts, PID::arpOn, "ARP ON"), arpMode (p.apvts, PID::arpMode, "MODE"), arpRate (p.apvts, PID::arpRate, "RATE"),
+      playMode (p.apvts, PID::playMode, "PLAY MODE"), arpMode (p.apvts, PID::arpMode, "MODE"), arpRate (p.apvts, PID::arpRate, "RATE"),
       arpOct (p.apvts, PID::arpOct, "OCTAVES"), arpGate (p.apvts, PID::arpGate, "GATE"),
       arpAccent (p.apvts, PID::arpAccent, "ACCENT"), arpSlide (p.apvts, PID::arpSlide, "SLIDE"), arpLatch (p.apvts, PID::arpLatch, "LATCH"),
       dlySync (p.apvts, PID::dlySync, "SYNC"), dlyTime (p.apvts, PID::dlyTime, "TIME"),
@@ -34,7 +34,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     secOsc.addChild (wave); secOsc.addChild (tune); secOsc.addChild (sub);
     secFilter.addChild (cutoff); secFilter.addChild (res); secFilter.addChild (filterDisplay, 2.2f);
     secEnv.addChild (envmod); secEnv.addChild (decay); secEnv.addChild (accent); secEnv.addChild (slide);
-    secDist.addChild (distModel, 1.5f); secDist.addChild (drive); secDist.addChild (distTone); secDist.addChild (distMix);
+    secDist.addChild (distModel, 1.5f); secDist.addChild (drive); secDist.addChild (distLowCut); secDist.addChild (distTone); secDist.addChild (distMix);
     secEq.addChild (eqLow); secEq.addChild (eqMid); secEq.addChild (eqMidHz); secEq.addChild (eqHigh);
     secChorus.addChild (chRate); secChorus.addChild (chDepth); secChorus.addChild (chMix);
     secDelay.addChild (dlySync, 1.3f); secDelay.addChild (dlyTime); secDelay.addChild (dlyFb); secDelay.addChild (dlyMix);
@@ -45,7 +45,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     for (auto* s : allSections) content.addAndMakeVisible (s);
 
     secLfo.addChild (lfoShape, 1.1f); secLfo.addChild (lfoSync, 1.1f); secLfo.addChild (lfoRate); secLfo.addChild (lfoTarget, 1.2f); secLfo.addChild (lfoDepth);
-    secArp.addChild (arpOn, 1.0f); secArp.addChild (arpMode, 1.4f); secArp.addChild (arpRate, 1.1f); secArp.addChild (arpOct);
+    secArp.addChild (playMode, 1.9f); secArp.addChild (arpMode, 1.4f); secArp.addChild (arpRate, 1.1f); secArp.addChild (arpOct);
     secArp.addChild (arpGate); secArp.addChild (arpAccent, 1.4f); secArp.addChild (arpSlide, 1.4f); secArp.addChild (arpLatch, 1.0f);
 
     for (auto* l : { &toolsLabel, &keysLabel })
@@ -60,7 +60,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     // ---- sequencer toolbar ---------------------------------------------------------------------
     for (juce::Component* c : std::initializer_list<juce::Component*> {
              &playBtn, &tempo, &seqLen, &swing, &gate, &transpose, &stepBtn, &pianoBtn, &clearBtn,
-             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn, &keySeqBtn, &syncBtn,
+             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn, &syncBtn,
              &rotL, &rotR, &octDn, &octUp, &semiDn, &semiUp, &revBtn, &invBtn, &dblBtn, &halfBtn, &mutBtn, &copyBtn, &pasteBtn, &undoBtn, &keyboard })
         content.addAndMakeVisible (c);
 
@@ -69,14 +69,10 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     autoBtn.setToggleState (proc.autoAudition.load(), juce::dontSendNotification);
     autoBtn.onClick = [this] { proc.setAutoAudition (autoBtn.getToggleState()); };
 
-    // KEYS = PATTERN: playing a key on your MIDI keyboard plays the pattern, transposed to that key (C2 = as written)
-    keySeqBtn.setClickingTogglesState (true);
-    keySeqBtn.setTooltip ("ON: hold a key on your MIDI keyboard to play the pattern, transposed to that key (C2 = as written). OFF: keys just play notes.");
     // HOST BPM: on = follow the project tempo (Ableton), off = the TEMPO slider sets the speed
     syncBtn.setClickingTogglesState (true);
     syncBtn.setTooltip ("ON: the pattern follows your DAW's tempo. OFF: the TEMPO slider sets the speed.");
     syncAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, PID::tempoSync, syncBtn);
-    keySeqAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, PID::keySeq, keySeqBtn);
 
     rotL.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateLeft); };
     rotR.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateRight); };
@@ -357,7 +353,8 @@ void PsychedelicEditor::applyTips()
     lfoShape.setTip ("The shape of the slow wobble (LFO).");  lfoSync.setTip ("Free = speed set by RATE. Other settings lock the wobble to your DAW's tempo.");
     lfoRate.setTip ("How fast the wobble moves (when SYNC is Free).");  lfoTarget.setTip ("What the wobble moves: filter cutoff, resonance or pitch.");
     lfoDepth.setTip ("How strongly the wobble affects its target. Zero = off.");
-    arpOn.setTip ("Arpeggiator: hold a chord and it plays the notes one by one in rhythm.");
+    playMode.setTip ("PLAY MODE. EXT: keys and MIDI clips play notes normally. SEQ: hold a key to play the pattern at that pitch (C2 = as written). ARP: hold a chord and it is arpeggiated. Click EXT, SEQ or ARP.");
+    distLowCut.setTip ("Trims the bass before the distortion so the overdrive bites and stays tight. Zero (far left) = off.");
     arpMode.setTip ("Order the arpeggiator plays the held notes in.");  arpRate.setTip ("Speed of the arpeggiator.");
     arpOct.setTip ("How many octaves the arpeggio climbs.");  arpGate.setTip ("How long each arp note is held.");
     arpAccent.setTip ("When the arpeggiator adds accents.");  arpSlide.setTip ("When the arpeggiator slides between notes.");
@@ -400,7 +397,7 @@ void PsychedelicEditor::showQuickStart()
         "2.  Turn the CUTOFF and RESO knobs while it plays. That is the acid sound.\n\n"
         "3.  Click the steps in the pattern to change notes. A star is an accent, a tilde is a slide. RANDOMISE makes new ideas.\n\n"
         "4.  Happy with it? Drag the DRAG MIDI pad onto a MIDI track in your DAW.\n\n"
-        "5.  To play the pattern from a MIDI keyboard, switch on KEYS = PATTERN.\n\n"
+        "5.  To play the pattern from a MIDI keyboard, turn the PLAY MODE dial to SEQ and hold a key. EXT plays notes normally, ARP arpeggiates.\n\n"
         "Rest your mouse on any control for a hint. You can reopen this guide any time from SETTINGS.");
 }
 
@@ -575,7 +572,7 @@ void PsychedelicEditor::layoutContent()
     auto row1 = r.removeFromTop (rowH);  r.removeFromTop (gap);
     auto row2 = r.removeFromTop (rowH);  r.removeFromTop (gap);
     auto row3 = r.removeFromTop (rowH);  r.removeFromTop (gap);
-    layoutRow (row1, { { &secOsc, 3.4f }, { &secFilter, 5.2f }, { &secEnv, 4.4f }, { &secDist, 5.0f } });
+    layoutRow (row1, { { &secOsc, 3.2f }, { &secFilter, 4.9f }, { &secEnv, 4.2f }, { &secDist, 6.2f } });
     layoutRow (row2, { { &secEq, 4.0f }, { &secChorus, 3.0f }, { &secDelay, 4.6f }, { &secReverb, 3.0f }, { &secOut, 5.2f } });
     layoutRow (row3, { { &secLfo, 5.2f }, { &secArp, 9.0f } });
 
@@ -603,7 +600,7 @@ void PsychedelicEditor::layoutContent()
                                           { &pianoBtn, 0.8f, true }, { &clearBtn, 0.8f, true } });
     inner.removeFromTop (2);
     placeRow (inner.removeFromTop (34), { { &rndBtn, 1.5f, true }, { &rndSound, 0.9f, true }, { &rndPattern, 1.0f, true }, { &rndBoth, 0.8f, true },
-                                          { &midiPad, 1.4f, true }, { &saveMidiBtn, 1.1f, true }, { &keySeqBtn, 1.5f, true }, { &midiLed, 1.0f, false } });
+                                          { &midiPad, 1.4f, true }, { &saveMidiBtn, 1.1f, true }, { &midiLed, 1.0f, false } });
     inner.removeFromTop (4);
 
     // pattern tools strip

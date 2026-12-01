@@ -105,7 +105,16 @@ public:
         dcR = 1.0f - 6.2831853f * 8.0f / fs;
         reset();
     }
-    void reset() { dcX = dcY = lp1 = lp2 = 0.0f; lastTone = -1.0f; }
+    void reset() { dcX = dcY = lp1 = lp2 = hp1 = hp2 = 0.0f; lastTone = -1.0f; lastLow = -1.0f; }
+
+    // LOW CUT: trims the bass BEFORE the shaper (the dry path keeps its bass), so the overdrive bites and stays tight. <= 22 Hz = off.
+    void setLowCut (float hz)
+    {
+        if (hz == lastLow) return;
+        lastLow = hz;
+        lowOn = hz > 22.0f;
+        hpA = 1.0f - std::exp (-6.2831853f * std::clamp (hz, 20.0f, 0.2f * fs) / fs);
+    }
 
     // call once per sample (cheap), then process()
     void setTone (float tone)
@@ -120,7 +129,13 @@ public:
     {
         if (drive < 0.002f) return x;
         model = std::clamp (model, 0, kNumDistModels - 1);
-        float y = distShape (model, x * distGain (drive), drive);
+        float xs = x;
+        if (lowOn)                                                                  // 12 dB/oct high-pass ahead of the shaper
+        {
+            hp1 += hpA * (xs - hp1); xs -= hp1;
+            hp2 += hpA * (xs - hp2); xs -= hp2;
+        }
+        float y = distShape (model, xs * distGain (drive), drive);
 
         // DC blocker (asymmetric models make DC)
         const float yd = y - dcX + dcR * dcY;
@@ -140,5 +155,7 @@ public:
 
 private:
     float fs = 44100.0f, dcR = 0.999f, dcX = 0, dcY = 0, lp1 = 0, lp2 = 0, lpA = 0.5f, lastTone = -1.0f;
+    float hp1 = 0, hp2 = 0, hpA = 0.01f, lastLow = -1.0f;
+    bool lowOn = false;
 };
 } // namespace psy

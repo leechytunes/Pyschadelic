@@ -82,7 +82,7 @@ Layout: `Source/DSP` pure C++ engine, `Source/UI` look and widgets, `Tools/gen_p
 
 
 ## Playing the pattern from a MIDI keyboard
-Turn on **KEYS = PATTERN** (sequencer panel). Hold a key and the pattern plays, transposed to that key (C2 plays it as written); let go and it stops. With the switch off, keys just play notes, so MIDI clips from your DAW work as normal. The switch is ignored while the arpeggiator is on.
+Turn the **PLAY MODE** dial (bottom right, next to the arpeggiator) to **SEQ**. Hold a key and the pattern plays, transposed to that key (C2 plays it as written); let go and it stops. **EXT** (the default) makes keys and MIDI clips play notes as normal, and **ARP** turns held notes into an arpeggio.
 
 ## Tempo
 By default the pattern follows your DAW's project tempo (**HOST BPM** on). Turn HOST BPM off and the **TEMPO** slider sets the speed instead, even inside a DAW.

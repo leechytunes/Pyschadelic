@@ -20,6 +20,7 @@ namespace PID
     inline constexpr auto drive     = "drive";
     inline constexpr auto distTone  = "distTone";
     inline constexpr auto distMix   = "distMix";
+    inline constexpr auto distLowCut = "distLowCut";
     // eq
     inline constexpr auto eqLow     = "eqLow";
     inline constexpr auto eqMid     = "eqMid";
@@ -56,7 +57,7 @@ namespace PID
     inline constexpr const char* modDst[6] = { "mod1Dst", "mod2Dst", "mod3Dst", "mod4Dst", "mod5Dst", "mod6Dst" };
     inline constexpr const char* modAmt[6] = { "mod1Amt", "mod2Amt", "mod3Amt", "mod4Amt", "mod5Amt", "mod6Amt" };
     // arpeggiator (performance settings - not part of a sound preset)
-    inline constexpr auto arpOn     = "arpOn";
+    inline constexpr auto playMode  = "playMode";   // 0 EXT (keys play notes), 1 SEQ (keys play the pattern), 2 ARP
     inline constexpr auto arpMode   = "arpMode";
     inline constexpr auto arpRate   = "arpRate";
     inline constexpr auto arpOct    = "arpOct";
@@ -70,5 +71,4 @@ namespace PID
     inline constexpr auto gate      = "gate";
     inline constexpr auto transpose = "transpose";
     inline constexpr auto tempoSync = "tempoSync";   // follow the host project tempo (on) or use the TEMPO slider (off)
-    inline constexpr auto keySeq    = "keySeq";      // keys play the pattern, transposed
 }

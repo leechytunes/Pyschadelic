@@ -29,5 +29,6 @@ struct Patch
     float lfo2Rate = 0.5f;
     struct ModSlot { int src = 0, dst = 0; float amt = 0.0f; };   // src/dst index kModSrcNames / kModDstNames, amt -1..+1
     ModSlot mod[6];
+    float distLowCut = 20.0f;             // Hz, high-pass ahead of the distortion (20 = off)
 };
 } // namespace psy

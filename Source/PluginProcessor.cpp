@@ -76,6 +76,7 @@ APVTS::ParameterLayout PsychedelicProcessor::createLayout()
     layout.add (mkFloat (PID::drive,    "Drive",     R (0.0f, 1.0f, 0.001f), 0.2f, "", 2));
     layout.add (mkFloat (PID::distTone, "Dist Tone", R (0.0f, 1.0f, 0.001f), 0.8f, "", 2));
     layout.add (mkFloat (PID::distMix,  "Dist Mix",  R (0.0f, 1.0f, 0.001f), 1.0f, "", 2));
+    layout.add (mkFloat (PID::distLowCut, "Dist Low Cut", R (20.0f, 400.0f, 1.0f, 0.5f), 20.0f, " Hz", 0));
 
     // EQ
     layout.add (mkFloat (PID::eqLow,   "EQ Low",    R (-12.0f, 12.0f, 0.1f), 0.0f, " dB", 1));
@@ -141,8 +142,7 @@ APVTS::ParameterLayout PsychedelicProcessor::createLayout()
     for (auto* n : psy::kArpAccentNames) arpAcc.add (n);
     for (auto* n : psy::kArpSlideNames) arpSl.add (n);
     layout.add (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { PID::tempoSync, 2 }, "Follow Host Tempo", true));
-    layout.add (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { PID::keySeq, 2 },  "Keys Play Pattern", false));
-    layout.add (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { PID::arpOn, 2 },    "Arp On", false));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { PID::playMode, 2 }, "Play Mode", juce::StringArray { "EXT", "SEQ", "ARP" }, 0));
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { PID::arpMode, 2 },  "Arp Mode", arpModes, 0));
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { PID::arpRate, 2 },  "Arp Rate", arpRates, 3));
     layout.add (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { PID::arpOct, 2 },   "Arp Octaves", 1, 4, 1));
@@ -195,6 +195,7 @@ psy::Patch PsychedelicProcessor::readPatch() const
     p.level = get (PID::level);
     p.distModel = juce::jlimit (0, psy::kNumDistModels - 1, (int) get (PID::driveMode));
     p.drive = get (PID::drive);           p.distTone = get (PID::distTone); p.distMix = get (PID::distMix);
+    p.distLowCut = get (PID::distLowCut);
     p.eqLow = get (PID::eqLow);           p.eqMid = get (PID::eqMid);     p.eqMidHz = get (PID::eqMidHz);   p.eqHigh = get (PID::eqHigh);
     p.chRate = get (PID::chRate);         p.chDepth = get (PID::chDepth); p.chMix = get (PID::chMix);
     p.dlySync = (int) get (PID::dlySync); p.dlyTime = get (PID::dlyTime); p.dlyFb = get (PID::dlyFb);       p.dlyMix = get (PID::dlyMix);
@@ -229,6 +230,7 @@ void PsychedelicProcessor::applyPatch (const psy::Patch& p)
     setParam (PID::level, p.level);
     setParam (PID::driveMode, (float) p.distModel); setParam (PID::drive, p.drive);
     setParam (PID::distTone, p.distTone);       setParam (PID::distMix, p.distMix);
+    setParam (PID::distLowCut, p.distLowCut);
     setParam (PID::eqLow, p.eqLow);             setParam (PID::eqMid, p.eqMid);
     setParam (PID::eqMidHz, p.eqMidHz);         setParam (PID::eqHigh, p.eqHigh);
     setParam (PID::chRate, p.chRate);           setParam (PID::chDepth, p.chDepth);    setParam (PID::chMix, p.chMix);
@@ -288,13 +290,14 @@ void PsychedelicProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
             if (auto b = pos->getBpm())         { ctx.hostBpm = *b; ctx.hasBpm = true; }
         }
     ctx.preview   = previewOn.load (std::memory_order_relaxed);
-    ctx.keySeq    = get (PID::keySeq) > 0.5f;
+    const int mode = juce::jlimit (0, 2, (int) get (PID::playMode));
+    ctx.keySeq    = mode == 1;
     ctx.hostSync  = get (PID::tempoSync) > 0.5f;
     ctx.seqLen    = juce::jlimit (1, 16, (int) get (PID::seqLen));
     ctx.swing     = get (PID::swing);
     ctx.gate      = get (PID::gate);
     ctx.transpose = (int) get (PID::transpose);
-    ctx.arp.on      = get (PID::arpOn) > 0.5f;
+    ctx.arp.on      = mode == 2;
     ctx.arp.latch   = get (PID::arpLatch) > 0.5f;
     ctx.arp.mode    = juce::jlimit (0, psy::kNumArpModes - 1, (int) get (PID::arpMode));
     ctx.arp.rate    = juce::jlimit (0, psy::kNumArpRates - 1, (int) get (PID::arpRate));

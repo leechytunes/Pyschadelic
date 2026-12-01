@@ -93,7 +93,7 @@ int main()
       Sim u; u.run (0.6, false, false, { { 0, Sim::on (36) }, { 11000, Sim::on (48) }, { 13000, Sim::off (36) }, { 24000, Sim::off (48) } });
       CHECK (u.rms (14000, 22000) > 0.02, "overlapping notes keep sounding (slide)"); }
 
-    printf ("10) KEYS = PATTERN on: holding a key plays the PATTERN (not just the note), transposed; release stops it\n");
+    printf ("10) PLAY MODE = SEQ (keys play the pattern): holding a key plays the PATTERN (not just the note), transposed; release stops it\n");
     { Sim s; s.keySeq = true; s.pat.loadText ("C - D# - G - A# - C^ - A# - G - D# -");     // note names: C D# G A# C^ ...
       s.run (0.4, false, false, {});
       CHECK (s.rms (0, s.out.size()) < 1e-6, "silent until a key is pressed (pattern does not start by itself)");

@@ -162,6 +162,86 @@ private:
     std::unique_ptr<APVTS::ButtonAttachment> attach;
 };
 
+// ---------------------------------------------------------------------------------------
+// PLAY MODE dial: a three-position selector, EXT / SEQ / ARP.
+//   EXT = keys and MIDI clips play notes (normal synth)   SEQ = hold a key to play the pattern at that pitch   ARP = arpeggiator
+// Click a label (or the knob's left / middle / right) to choose, or scroll the mouse wheel.
+// ---------------------------------------------------------------------------------------
+class ModeDial : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    ModeDial (APVTS& apvts, const juce::String& paramID, const juce::String& title)
+        : caption (title),
+          attach (*apvts.getParameter (paramID), [this] (float v) { index = juce::jlimit (0, 2, juce::roundToInt (v)); repaint(); })
+    {
+        attach.sendInitialUpdate();
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        using namespace psycol;
+        auto b = getLocalBounds();
+        g.setFont (PsyLookAndFeel::mono (10.5f, true));
+        g.setColour (inkDim);
+        g.drawText (caption, b.removeFromBottom (15), juce::Justification::centred);
+
+        const auto d = dialArea();
+        const float cx = d.getCentreX(), cy = d.getCentreY(), r = d.getWidth() * 0.5f;
+        // knob body: silver bezel, dark cap
+        g.setGradientFill (juce::ColourGradient (silverHi, cx, cy - r, silverEdge, cx, cy + r, false));
+        g.fillEllipse (d);
+        g.setColour (silverEdge); g.drawEllipse (d, 1.2f);
+        auto cap = d.reduced (r * 0.16f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff5c667a), cx - r * 0.3f, cy - r * 0.4f, juce::Colour (0xff05080e), cx + r * 0.4f, cy + r * 0.7f, true));
+        g.fillEllipse (cap);
+        // pointer with a blue glow
+        const float a = angleOf (index);
+        const juce::Point<float> tip (cx + std::sin (a) * r * 0.78f, cy - std::cos (a) * r * 0.78f), mid (cx + std::sin (a) * r * 0.30f, cy - std::cos (a) * r * 0.30f);
+        for (int i = 3; i >= 1; --i) { g.setColour (blue.withAlpha (0.10f * (float) i)); g.drawLine ({ mid, tip }, 3.0f + (float) i * 2.2f); }
+        g.setColour (juce::Colour (0xffeaf3ff)); g.drawLine ({ mid, tip }, 3.0f);
+
+        // the three positions
+        static const char* names[3] = { "EXT", "SEQ", "ARP" };
+        g.setFont (PsyLookAndFeel::mono (11.0f, true));
+        for (int i = 0; i < 3; ++i)
+        {
+            const float ang = angleOf (i), lr = r + 14.0f;
+            const juce::Point<float> p (cx + std::sin (ang) * lr, cy - std::cos (ang) * lr);
+            const bool on = (i == index);
+            g.setColour (on ? blueDark : inkDim.withAlpha (0.75f));
+            g.drawText (names[i], juce::Rectangle<float> (40.0f, 14.0f).withCentre (p), juce::Justification::centred);
+            g.setColour (on ? blue : silverEdge);
+            g.fillEllipse (juce::Rectangle<float> (on ? 6.0f : 4.0f, on ? 6.0f : 4.0f).withCentre ({ cx + std::sin (ang) * (r + 3.0f), cy - std::cos (ang) * (r + 3.0f) }));
+        }
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        const float cx = dialArea().getCentreX();
+        const int pick = e.position.x < cx - 14.0f ? 0 : (e.position.x > cx + 14.0f ? 2 : 1);
+        set (pick);
+    }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& w) override
+    {
+        if (w.deltaY > 0.0f) set (index + 1); else if (w.deltaY < 0.0f) set (index - 1);
+    }
+    void setTip (const juce::String& t) { setTooltip (t); }
+
+private:
+    static float angleOf (int i) { return juce::degreesToRadians (-52.0f + 52.0f * (float) i); }
+    juce::Rectangle<float> dialArea() const
+    {
+        auto b = getLocalBounds().toFloat().withTrimmedBottom (15.0f).withTrimmedTop (20.0f);
+        const float s = juce::jmin (b.getWidth() - 60.0f, b.getHeight());
+        return juce::Rectangle<float> (s, s).withCentre (b.getCentre());
+    }
+    void set (int i) { attach.setValueAsCompleteGesture ((float) juce::jlimit (0, 2, i)); }
+
+    juce::String caption;
+    int index = 0;
+    juce::ParameterAttachment attach;
+};
+
 // Small labelled horizontal bar slider (sequencer toolbar)
 class MiniSlider : public juce::Component
 {
