@@ -69,4 +69,5 @@ namespace PID
     inline constexpr auto swing     = "swing";
     inline constexpr auto gate      = "gate";
     inline constexpr auto transpose = "transpose";
+    inline constexpr auto keySeq    = "keySeq";      // keys play the pattern, transposed
 }

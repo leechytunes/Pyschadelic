@@ -14,6 +14,8 @@
 //   3. While preview is on and the host is rolling, the preview locks to the host's beat grid.
 //   4. Held MIDI notes take priority over the preview. Stopping the host never leaves a note hanging.
 //   5. With the ARP on, held notes (or an Ableton chord) feed the arpeggiator instead of playing directly.
+//   6. KEYS PLAY PATTERN (keySeq): while a key is held the PATTERN plays, transposed to that key (C2 = the pattern as written),
+//      and stops when the key is released. Locks to the host grid when the host is rolling. Ignored while the ARP is on.
 // Pure C++ (no JUCE) so it is unit-tested offline (Tests/performer_test.cpp).
 namespace psy
 {
@@ -30,7 +32,7 @@ struct BlockContext
 {
     bool hostPlaying = false, hasPpq = false, hasBpm = false;
     double hostPpq = 0.0, hostBpm = 120.0;
-    bool preview = false;
+    bool preview = false, keySeq = false;
     int seqLen = 16; float swing = 0.0f, gate = 0.55f; int transpose = 0;
     ArpSettings arp;
 };
@@ -45,7 +47,7 @@ public:
     void prepare (double sr) { fs = sr; synth.prepare (sr); reset(); }
     void reset()
     {
-        synth.reset(); sequencer.reset(); held.clear(); modWheel = pitchBend = 0.0f;
+        synth.reset(); sequencer.reset(); held.clear(); modWheel = pitchBend = 0.0f; keyRun = wasKeyActive = false;
         internalPpq = 0.0; arpPpq = 0.0; arp.reset(); wasArpOn = wasArpLatch = wasArpActive = false; arpOn = false;
         wasPreview = wasHostClock = wasHostPlaying = false; noteOnCount = 0; step = -1;
     }
@@ -59,21 +61,23 @@ public:
     {
         const double bpm = c.hasBpm ? c.hostBpm : (double) patch.tempo;
         bpmUsed = bpm;
-        const bool hostClock = c.preview && c.hostPlaying && c.hasPpq;
+        keyRun = c.keySeq && ! c.arp.on;                           // keys play the pattern (not while the arp owns the keys)
+        const bool seqMode = c.preview || keyRun;
+        const bool hostClock = seqMode && c.hostPlaying && c.hasPpq;
 
-        if (wasHostPlaying && ! c.hostPlaying && ! c.preview)      // transport stopped: release anything the host left on
+        if (wasHostPlaying && ! c.hostPlaying && ! seqMode)      // transport stopped: release anything the host left on
         {
             held.clear(); arp.allOff();
             synth.noteOff();
         }
-        if (c.preview != wasPreview || hostClock != wasHostClock)
+        if (seqMode != wasPreview || hostClock != wasHostClock)
         {
             sequencer.reset();
             if (! hostClock) internalPpq = 0.0;
-            if (! c.preview && held.empty()) synth.noteOff();
+            if (! seqMode && held.empty()) synth.noteOff();
             step = -1;
         }
-        wasPreview = c.preview; wasHostClock = hostClock; wasHostPlaying = c.hostPlaying;
+        wasPreview = seqMode; wasHostClock = hostClock; wasHostPlaying = c.hostPlaying;
 
         // ---- arpeggiator on/off/latch changes ----
         arpOn = c.arp.on; arpLatch = c.arp.latch;
@@ -110,24 +114,31 @@ public:
                 if (! arpHost && active) arpPpq += ppqStep;
             }
 
-            if (c.preview)
+            if (seqMode)
             {
-                if (held.empty() && ! arp.hasNotes())               // played notes win over the preview
+                const bool keyActive = keyRun && ! held.empty();
+                if (keyActive && ! wasKeyActive && ! hostClock) { sequencer.reset(); ppq = 0.0; }     // pattern starts on step 1 with the key
+                if (! keyActive && wasKeyActive && ! c.preview) synth.noteOff();
+                wasKeyActive = keyActive;
+
+                if (keyActive || (c.preview && held.empty() && ! arp.hasNotes()))   // played notes win over the preview unless keys play the pattern
                 {
+                    const int keyShift = keyActive ? held.back() - kBaseNote : 0;
                     const auto s = sequencer.tick (ppq, std::clamp (c.seqLen, 1, 16), c.swing, c.gate);
                     if (s.noteOff) synth.noteOff();
-                    if (s.noteOn) synth.noteOn (std::clamp (kBaseNote + c.transpose + s.data.pitchOffset(), 0, 127), s.data.accent, s.slide);
+                    if (s.noteOn) synth.noteOn (std::clamp (kBaseNote + keyShift + c.transpose + s.data.pitchOffset(), 0, 127), s.data.accent, s.slide);
                     step = s.step;
                 }
                 ppq += ppqStep;
             }
+            else wasKeyActive = false;
 
             float l = 0.0f, r = 0.0f;
             synth.process (patch, bpm, pitchBend, modWheel, l, r);
             if (outR != nullptr) { outL[i] = l; outR[i] = r; }
             else                 outL[i] = 0.5f * (l + r);
         }
-        if (c.preview && ! hostClock) internalPpq = ppq;
+        if (seqMode && ! hostClock) internalPpq = ppq;
     }
     double lastBpm() const { return bpmUsed; }
 
@@ -142,6 +153,7 @@ private:
                 held.erase (std::remove (held.begin(), held.end(), m.note), held.end());
                 held.push_back (m.note);
                 if (arpOn) arp.noteOn (m.note, m.velocity, arpLatch);
+                else if (keyRun) {}                                    // the pattern plays instead (see process)
                 else       synth.noteOn (m.note, m.velocity >= kAccentVelocity, legato);
                 ++noteOnCount;
                 break;
@@ -151,6 +163,7 @@ private:
                 const bool wasLast = ! held.empty() && held.back() == m.note;
                 held.erase (std::remove (held.begin(), held.end(), m.note), held.end());
                 if (arpOn)          { arp.noteOff (m.note, arpLatch); break; }
+                if (keyRun)         { if (held.empty()) synth.noteOff(); break; }
                 if (held.empty())   synth.noteOff();
                 else if (wasLast)   synth.noteOn (held.back(), false, true);   // fall back to the note still held
                 break;
@@ -167,6 +180,7 @@ private:
     Arpeggiator arp; double arpPpq = 0.0;
     bool arpOn = false, arpLatch = false, wasArpOn = false, wasArpLatch = false, wasArpActive = false;
     float modWheel = 0.0f, pitchBend = 0.0f;
+    bool keyRun = false, wasKeyActive = false;
     bool wasPreview = false, wasHostClock = false, wasHostPlaying = false;
     int noteOnCount = 0, step = -1;
 };

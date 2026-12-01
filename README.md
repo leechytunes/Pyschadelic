@@ -79,3 +79,7 @@ download page: put your download link in the button and host the folder anywhere
     sh Tests/run_all.sh
 
 Layout: `Source/DSP` pure C++ engine, `Source/UI` look and widgets, `Tools/gen_presets3.py` regenerates the preset table.
+
+
+## Playing the pattern from a MIDI keyboard
+Turn on **KEYS = PATTERN** (sequencer panel). Hold a key and the pattern plays, transposed to that key (C2 plays it as written); let go and it stops. With the switch off, keys just play notes, so MIDI clips from your DAW work as normal. The switch is ignored while the arpeggiator is on.

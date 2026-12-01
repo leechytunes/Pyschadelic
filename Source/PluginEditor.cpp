@@ -60,7 +60,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     // ---- sequencer toolbar ---------------------------------------------------------------------
     for (juce::Component* c : std::initializer_list<juce::Component*> {
              &playBtn, &tempo, &seqLen, &swing, &gate, &transpose, &stepBtn, &pianoBtn, &clearBtn,
-             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn,
+             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn, &keySeqBtn,
              &rotL, &rotR, &octDn, &octUp, &semiDn, &semiUp, &revBtn, &invBtn, &dblBtn, &halfBtn, &mutBtn, &copyBtn, &pasteBtn, &undoBtn, &keyboard })
         content.addAndMakeVisible (c);
 
@@ -68,6 +68,11 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     autoBtn.setClickingTogglesState (true);
     autoBtn.setToggleState (proc.autoAudition.load(), juce::dontSendNotification);
     autoBtn.onClick = [this] { proc.setAutoAudition (autoBtn.getToggleState()); };
+
+    // KEYS = PATTERN: playing a key on your MIDI keyboard plays the pattern, transposed to that key (C2 = as written)
+    keySeqBtn.setClickingTogglesState (true);
+    keySeqBtn.setTooltip ("ON: hold a key on your MIDI keyboard to play the pattern, transposed to that key (C2 = as written). OFF: keys just play notes.");
+    keySeqAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, PID::keySeq, keySeqBtn);
 
     rotL.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateLeft); };
     rotR.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateRight); };
@@ -515,7 +520,7 @@ void PsychedelicEditor::layoutContent()
                                           { &pianoBtn, 0.8f, true }, { &clearBtn, 0.8f, true } });
     inner.removeFromTop (2);
     placeRow (inner.removeFromTop (34), { { &rndBtn, 1.5f, true }, { &rndSound, 0.9f, true }, { &rndPattern, 1.0f, true }, { &rndBoth, 0.8f, true },
-                                          { &midiPad, 1.4f, true }, { &saveMidiBtn, 1.1f, true }, { &midiLed, 1.0f, false } });
+                                          { &midiPad, 1.4f, true }, { &saveMidiBtn, 1.1f, true }, { &keySeqBtn, 1.5f, true }, { &midiLed, 1.0f, false } });
     inner.removeFromTop (4);
 
     // pattern tools strip

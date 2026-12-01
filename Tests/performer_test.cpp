@@ -23,13 +23,14 @@ struct Sim
     std::vector<float> out;
     Sim() { p.setPattern (&pat); p.prepare (fs); patch.res = 0.3f; patch.cutoff = 3000.0f; patch.envmod = 0.2f; patch.limOn = 0; patch.dlyMix = 0; patch.revMix = 0; patch.drive = 0; patch.tempo = 120; patch.level = 0; }
 
+    bool keySeq = false;
     void run (double seconds, bool hostPlaying, bool preview, const std::vector<std::pair<long, MidiEvent>>& events, double startPpq = 0.0, bool hasPpq = true)
     {
         const int B = 512; long total = (long) (seconds * fs), t = 0; double ppq = startPpq; const double bpm = 120.0;
         while (t < total)
         {
             const int n = (int) std::min<long> (B, total - t);
-            BlockContext c; c.hostPlaying = hostPlaying; c.hasPpq = hasPpq; c.hostPpq = ppq; c.hasBpm = true; c.hostBpm = bpm; c.preview = preview;
+            BlockContext c; c.hostPlaying = hostPlaying; c.hasPpq = hasPpq; c.hostPpq = ppq; c.hasBpm = true; c.hostBpm = bpm; c.preview = preview; c.keySeq = keySeq;
             std::vector<MidiEvent> ev; for (auto& e : events) if (e.first >= t && e.first < t + n) { MidiEvent m = e.second; m.pos = (int) (e.first - t); ev.push_back (m); }
             std::vector<float> L ((size_t) n), R ((size_t) n);
             p.process (patch, c, ev.data(), (int) ev.size(), L.data(), R.data(), n);
@@ -90,6 +91,23 @@ int main()
       CHECK (s.rms (2000, s.out.size()) > t.rms (2000, t.out.size()), "velocity 127 is louder than 90 (accent)");
       Sim u; u.run (0.6, false, false, { { 0, Sim::on (36) }, { 11000, Sim::on (48) }, { 13000, Sim::off (36) }, { 24000, Sim::off (48) } });
       CHECK (u.rms (14000, 22000) > 0.02, "overlapping notes keep sounding (slide)"); }
+
+    printf ("10) KEYS = PATTERN on: holding a key plays the PATTERN (not just the note), transposed; release stops it\n");
+    { Sim s; s.keySeq = true; s.pat.loadText ("C - D# - G - A# - C^ - A# - G - D# -");     // note names: C D# G A# C^ ...
+      s.run (0.4, false, false, {});
+      CHECK (s.rms (0, s.out.size()) < 1e-6, "silent until a key is pressed (pattern does not start by itself)");
+      Sim a; a.keySeq = true; a.pat.loadText ("C - D# - G - A# - C^ - A# - G - D# -"); a.run (2.0, false, false, { { 0, Sim::on (36) }, { 44100, Sim::off (36) } });
+      CHECK (a.rms (4000, 40000) > 0.02, "pattern plays while the key is held");
+      CHECK (a.p.currentStep() >= 0, "sequencer ran from a key press");
+      CHECK (a.rms (44100 + 8820, a.out.size()) < 1e-3, "silent after the key is released");
+      // transposition: a pattern of a single note C; key 36 -> 65.4 Hz, key 43 (G2) -> 98 Hz
+      Sim b; b.keySeq = true; b.pat.loadText ("C C C C C C C C C C C C C C C C"); b.run (1.0, false, false, { { 0, Sim::on (36) } });
+      Sim c2; c2.keySeq = true; c2.pat.loadText ("C C C C C C C C C C C C C C C C"); c2.run (1.0, false, false, { { 0, Sim::on (43) } });
+      double fb = estimateFreq (b.out, 44100, 4000, 20000), fc = estimateFreq (c2.out, 44100, 4000, 20000);
+      printf ("  C2 key %.1f Hz, G2 key %.1f Hz\n", fb, fc);
+      CHECK (std::fabs (fb - 65.4) < 3.0 && std::fabs (fc - 98.0) < 4.0, "pattern is transposed to the key that is held");
+      Sim d; d.keySeq = false; d.pat.loadText ("C C C C C C C C C C C C C C C C"); d.run (1.0, false, false, { { 0, Sim::on (43) } });
+      CHECK (d.p.currentStep() == -1, "with the switch OFF keys just play notes (no pattern)"); }
 
     printf ("%s (%d problems)\n", bad ? "FAILED" : "ALL OK", bad);
     return bad;

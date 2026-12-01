@@ -140,6 +140,7 @@ APVTS::ParameterLayout PsychedelicProcessor::createLayout()
     for (auto* n : psy::kArpRateNames) arpRates.add (n);
     for (auto* n : psy::kArpAccentNames) arpAcc.add (n);
     for (auto* n : psy::kArpSlideNames) arpSl.add (n);
+    layout.add (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { PID::keySeq, 2 },  "Keys Play Pattern", false));
     layout.add (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { PID::arpOn, 2 },    "Arp On", false));
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { PID::arpMode, 2 },  "Arp Mode", arpModes, 0));
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { PID::arpRate, 2 },  "Arp Rate", arpRates, 3));
@@ -286,6 +287,7 @@ void PsychedelicProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
             if (auto b = pos->getBpm())         { ctx.hostBpm = *b; ctx.hasBpm = true; }
         }
     ctx.preview   = previewOn.load (std::memory_order_relaxed);
+    ctx.keySeq    = get (PID::keySeq) > 0.5f;
     ctx.seqLen    = juce::jlimit (1, 16, (int) get (PID::seqLen));
     ctx.swing     = get (PID::swing);
     ctx.gate      = get (PID::gate);

@@ -72,6 +72,8 @@ private:
     juce::TextButton rndBtn { "RANDOMISE" }, rndSound { "SOUND" }, rndPattern { "PATTERN" }, rndBoth { "BOTH" };
     juce::TextButton saveMidiBtn { "SAVE .MID" };
     juce::TextButton autoBtn { "AUTO-PLAY" };
+    juce::TextButton keySeqBtn { "KEYS = PATTERN" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keySeqAttach;
     // pattern tools
     juce::Label toolsLabel { {}, "PATTERN TOOLS" }, keysLabel { {}, "TEST KEYS" };
     juce::TextButton abA { "A" }, abB { "B" };
