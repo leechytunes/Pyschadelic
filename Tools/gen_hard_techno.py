@@ -7,10 +7,10 @@ FIELDS = ["wave","tune","sub","cutoff","res","envmod","decay","accent","slide","
           "eqLow","eqMid","eqMidHz","eqHigh","chRate","chDepth","chMix","dlySync","dlyTime","dlyFb","dlyMix","revSize","revDamp","revMix",
           "limOn","limGain","limCeil","lfoShape","lfoTarget","lfoRate","lfoDepth","tempo"]
 INTS = {"wave","distModel","dlySync","limOn","lfoShape","lfoTarget"}
-NAMES = ["Hammerhead","Pressure Drop","Brutal Squelch","Meltdown 303","Overdrive Engine",          # A  hard driving 303
-         "Alarm Bells","Rave Siren","Screech Owl","Laser Cage","Hard Hook",                          # B  rave stabs / screaming leads
-         "Kick Rumble","Underpass","Sub Pounder","Rolling Dread","Bass Cannon",                      # C  rumbling acid bass
-         "Scrapyard","Factory Fault","Metal Gate","Sparks Fly","Terminal Velocity"]                  # D  industrial
+NAMES = ["Warehouse 303","Peak Time Acid","Rave Squelch","Fast Lane 303","Hard Acid Roll",            # A  classic 303 line, fast
+         "Open Gate","Resonant Stab","Square Squeal","Accent Rise","Hype Line",                       # B  squelchy stabs and leads
+         "Rolling 303","Low Roller","Under Pressure","Midnight Roller","Tight Low End",               # C  rolling acid bass
+         "Gritty 303","Pedal Push","Concrete Acid","Basement 303","Hard Edge Acid"]                   # D  303 with a little grit
 CAT = "Hard Techno"
 
 def tok(semi, o=0, acc=False, sld=False):
@@ -28,19 +28,21 @@ def pattern(g, root):
         elif rnd.random() < (.30 if g == 1 else .12): o = 1
         off = i % 4 == 2                                    # the "and" of each beat, between the kicks
         acc = (rnd.random() < (.8 if off else .12)) and not (t and t[-1].endswith("*"))
-        sld = (i > 0 and t[-1] != "-" and rnd.random() < {0:.10, 1:.30, 2:.06, 3:.12}[g])
+        sld = (i > 0 and t[-1] != "-" and rnd.random() < {0:.20, 1:.30, 2:.10, 3:.20}[g])
         t.append(tok(root + deg, o, acc, sld))
     return " ".join(t)
 
 def sound(g):
-    if g == 0: return dict(wave=0, sub=U(0,.15), cutoff=U(650,1400), res=U(.78,.92), envmod=U(.65,.92), decay=U(.10,.24), accent=U(.88,1.0), slide=U(.03,.06),
-                           distModel=rnd.choice([4,5,6,7,8]), drive=U(.55,.85), distTone=U(.40,.60), tempo=U(150,158), dly=U(.06,.14), rev=U(.04,.12), dsync=rnd.choice([3,2]), eqLow=U(1.5,3), lim=U(3,5))
-    if g == 1: return dict(wave=0, sub=0, cutoff=U(1500,3000), res=U(.80,.93), envmod=U(.70,.95), decay=U(.18,.40), accent=U(.85,1.0), slide=U(.08,.16),
-                           distModel=rnd.choice([3,7,10,14,13]), drive=U(.35,.65), distTone=U(.42,.62), tempo=U(148,156), dly=U(.20,.34), rev=U(.14,.28), dsync=rnd.choice([3,4,2]), eqLow=U(0,1.5), lim=U(2.5,4))
-    if g == 2: return dict(wave=rnd.choice([0,1]), sub=U(.45,.85), cutoff=U(200,520), res=U(.60,.85), envmod=U(.40,.70), decay=U(.14,.30), accent=U(.80,.98), slide=U(.04,.08),
-                           distModel=rnd.choice([9,7,5,1,8]), drive=U(.55,.85), distTone=U(.38,.55), tempo=U(148,156), dly=U(.04,.12), rev=U(.03,.10), dsync=rnd.choice([3,0]), eqLow=U(2,3.5), lim=U(3.5,5))
-    return dict(wave=rnd.choice([0,1]), sub=U(.1,.4), cutoff=U(800,2000), res=U(.72,.90), envmod=U(.55,.88), decay=U(.10,.26), accent=U(.85,1.0), slide=U(.03,.07),
-                distModel=rnd.choice([19,16,17,12,15]), drive=U(.50,.80), distTone=U(.38,.58), tempo=U(150,160), dly=U(.10,.22), rev=U(.08,.20), dsync=rnd.choice([2,4]), eqLow=U(1,3), lim=U(3,5))
+    # TB-303 recipe: saw or square, NO sub, 18-24 dB ladder, moderate resonance, filter envelope does the squelch,
+    # short decay + strong accent on the off-beat notes, ~60 ms slide, only a touch of drive and almost no effects.
+    if g == 0: return dict(wave=0, sub=0.0, cutoff=U(380,760), res=U(.66,.82), envmod=U(.55,.75), decay=U(.20,.38), accent=U(.72,.90), slide=U(.055,.07),
+                           distModel=rnd.choice([2,6,0]), drive=U(.15,.32), distTone=U(.55,.75), tempo=U(148,158), dly=U(.04,.09), rev=U(.02,.06), dsync=rnd.choice([3,2]), eqLow=U(.5,1.5), lim=U(2,3.5))
+    if g == 1: return dict(wave=rnd.choice([0,1]), sub=0.0, cutoff=U(700,1300), res=U(.74,.88), envmod=U(.62,.82), decay=U(.16,.32), accent=U(.80,.95), slide=U(.07,.12),
+                           distModel=rnd.choice([7,6,2]), drive=U(.20,.38), distTone=U(.55,.72), tempo=U(148,156), dly=U(.10,.20), rev=U(.06,.14), dsync=rnd.choice([3,4]), eqLow=U(0,1), lim=U(2,3.5))
+    if g == 2: return dict(wave=0, sub=U(.08,.28), cutoff=U(220,420), res=U(.50,.70), envmod=U(.40,.60), decay=U(.12,.24), accent=U(.70,.88), slide=U(.05,.065),
+                           distModel=rnd.choice([0,1,6]), drive=U(.20,.35), distTone=U(.50,.70), tempo=U(148,156), dly=U(.03,.08), rev=U(.02,.05), dsync=rnd.choice([3,0]), eqLow=U(1,2.5), lim=U(2.5,4))
+    return dict(wave=rnd.choice([0,0,1]), sub=0.0, cutoff=U(450,900), res=U(.70,.85), envmod=U(.55,.78), decay=U(.18,.34), accent=U(.80,.95), slide=U(.055,.075),
+                distModel=rnd.choice([7,5,4,3]), drive=U(.35,.50), distTone=U(.45,.62), tempo=U(150,160), dly=U(.06,.14), rev=U(.04,.10), dsync=rnd.choice([2,3]), eqLow=U(.5,2), lim=U(2.5,4))
 
 calib = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
 src = open('Source/Presets.cpp').read()
@@ -63,9 +65,6 @@ for i, name in enumerate(NAMES):
              dlySync=x['dsync'], dlyTime=float(round(U(180,360))), dlyFb=round(U(.25,.45),2), dlyMix=round(x['dly'],2),
              revSize=round(U(.3,.6),2), revDamp=round(U(.5,.85),2), revMix=round(x['rev'],2), limOn=1, limGain=round(x['lim'],1), limCeil=-1.0,
              lfoShape=0, lfoTarget=0, lfoRate=1.0, lfoDepth=0.0)
-    if g in (0, 2) and rnd.random() < .5: d.update(lfoTarget=1, lfoShape=2, lfoRate=round(U(.5,4),2), lfoDepth=round(U(.08,.2),2))
-    if g == 3: d.update(lfoTarget=1, lfoShape=3, lfoRate=round(U(2,8),2), lfoDepth=round(U(.08,.18),2))
-    if g == 1 and rnd.random() < .5: d.update(chMix=round(U(.15,.3),2))
     d.update(calib.get(name, {}))
     def fnum(k, v):
         if k in INTS: return str(int(v))
