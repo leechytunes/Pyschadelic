@@ -19,7 +19,7 @@ public:
     void process (float in, const Patch& p, double bpm, float& outL, float& outR)
     {
         eq.set (p.eqLow, p.eqMid, p.eqMidHz, p.eqHigh);
-        const float x = eq.process (in);
+        const float x = p.eqOn ? eq.process (in) : in;
 
         float cl, cr;
         chorus.process (x, p.chRate, p.chDepth, p.chMix, cl, cr);
@@ -31,9 +31,9 @@ public:
         delay.process (cl, cr, dtSamples, p.dlyFb, p.dlyMix, dl, dr);
 
         float rl, rr;
-        reverb.process (dl, dr, p.revSize, p.revDamp, p.revMix, rl, rr);
+        reverb.process (dl, dr, p.revSize, p.revDamp, p.revMix, p.revPre, p.revEL, rl, rr);
 
-        limiter.process (rl, rr, p.limOn ? p.limGain : 0.0f, p.limCeil, p.limOn != 0, outL, outR);
+        limiter.process (rl, rr, p.limOn ? (p.limGain - std::min (0.0f, p.limThresh)) : 0.0f, p.limCeil, p.limOn != 0, p.limRel, outL, outR);
     }
 
 private:

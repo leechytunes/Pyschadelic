@@ -155,6 +155,8 @@ class Reverb
 public:
     void prepare (double sr)
     {
+        fsr = sr;
+        pre.assign ((size_t) (0.12 * sr) + 8, 0.0f); early.assign ((size_t) (0.06 * sr) + 8, 0.0f); pw = ew = 0;
         const double k = sr / 44100.0;
         static const int combT[8] = { 1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617 };
         static const int apT[4]   = { 556, 441, 341, 225 };
@@ -165,18 +167,45 @@ public:
             for (int i = 0; i < 4; ++i) { ap[c][i].init ((int) ((apT[i] + spread) * k)); }
         }
     }
-    void reset() { for (int c = 0; c < 2; ++c) { for (auto& x : comb[c]) x.clear(); for (auto& x : ap[c]) x.clear(); } }
-
-    // size 0..1 (tail length), damp 0..1 (high cut in the tail), mix 0..1
-    void process (float inL, float inR, float size, float damp, float mix, float& outL, float& outR)
+    void reset()
     {
+        for (int c = 0; c < 2; ++c) { for (auto& x : comb[c]) x.clear(); for (auto& x : ap[c]) x.clear(); }
+        std::fill (pre.begin(), pre.end(), 0.0f); std::fill (early.begin(), early.end(), 0.0f); pw = ew = 0;
+    }
+
+    // size 0..1 (tail length), damp 0..1 (high cut in the tail), mix 0..1, preMs 0..100 (delay before the reverb starts),
+    // earlyLate 0..1 (0 = mostly early reflections, 1 = mostly the long tail; 0.5 = the original balance)
+    void process (float inL, float inR, float size, float damp, float mix, float preMs, float earlyLate, float& outL, float& outR)
+    {
+        // pre-delay on the mono input
+        const float mono = (inL + inR);
+        pre[(size_t) pw] = mono;
+        const int pd = std::clamp ((int) (preMs * 0.001f * (float) fsr), 0, (int) pre.size() - 1);
+        const float delayedIn = pre[(size_t) ((pw - pd + (int) pre.size()) % (int) pre.size())] * 0.5f;
+        pw = (pw + 1) % (int) pre.size();
+        // early reflections: a few short taps
+        early[(size_t) ew] = delayedIn;
+        static const float tapMs[6] = { 7.0f, 13.0f, 19.0f, 27.0f, 36.0f, 47.0f };
+        static const float tapG[6]  = { 0.60f, 0.50f, 0.42f, 0.34f, 0.26f, 0.20f };
+        float eL = 0.0f, eR = 0.0f;
+        for (int t = 0; t < 6; ++t)
+        {
+            const int d = std::min ((int) (tapMs[t] * 0.001f * (float) fsr), (int) early.size() - 1);
+            const float v = early[(size_t) ((ew - d + (int) early.size()) % (int) early.size())] * tapG[t];
+            ((t & 1) ? eR : eL) += v;
+        }
+        ew = (ew + 1) % (int) early.size();
+        const float el = std::clamp (earlyLate, 0.0f, 1.0f);
+        const float lateG = 2.0f * el, earlyG = 2.0f * (1.0f - el) * 0.9f;
+
         const float fb = 0.70f + 0.28f * std::clamp (size, 0.0f, 1.0f);       // 0.70 .. 0.98
         const float d = 0.05f + 0.85f * std::clamp (damp, 0.0f, 1.0f);
-        const float in = (inL + inR) * 0.015f;
+        const float in = delayedIn * 0.03f;
         float l = 0.0f, r = 0.0f;
         for (int i = 0; i < 8; ++i) { l += comb[0][i].run (in, fb, d); r += comb[1][i].run (in, fb, d); }
         for (int i = 0; i < 4; ++i) { l = ap[0][i].run (l); r = ap[1][i].run (r); }
         mix = std::clamp (mix, 0.0f, 1.0f);
+        l = l * lateG + eL * earlyG; r = r * lateG + eR * earlyG;
         outL = inL * (1.0f - 0.35f * mix) + l * mix * 1.6f;
         outR = inR * (1.0f - 0.35f * mix) + r * mix * 1.6f;
     }
@@ -209,6 +238,7 @@ private:
         }
     };
     Comb comb[2][8]; Allpass ap[2][4];
+    std::vector<float> pre, early; int pw = 0, ew = 0; double fsr = 44100.0;
 };
 
 // ------------------------------------------------------------------ look-ahead limiter (1.5 ms)
@@ -222,14 +252,16 @@ public:
     {
         look = std::clamp ((int) (0.0015 * sr), 16, kMaxLook - 1);
         dl.fill (0.0f); dr.fill (0.0f); tg.fill (1.0f); pos = 0; gain = 1.0f;
+        fsl = (float) sr; lastRel = -1.0f;
         attack = 1.0f - std::exp (-1.0f / (0.0004f * (float) sr));
         release = 1.0f - std::exp (-1.0f / (0.080f * (float) sr));
     }
     void reset() { dl.fill (0.0f); dr.fill (0.0f); tg.fill (1.0f); gain = 1.0f; }
 
     // inGainDb pushes into the limiter, ceilingDb is the hard output ceiling
-    void process (float inL, float inR, float inGainDb, float ceilingDb, bool on, float& outL, float& outR)
+    void process (float inL, float inR, float inGainDb, float ceilingDb, bool on, float releaseMs, float& outL, float& outR)
     {
+        if (releaseMs != lastRel) { lastRel = releaseMs; release = 1.0f - std::exp (-1.0f / (std::clamp (releaseMs, 5.0f, 1000.0f) * 0.001f * fsl)); }
         const float g = std::pow (10.0f, inGainDb / 20.0f), ceil = std::pow (10.0f, std::min (0.0f, ceilingDb) / 20.0f);
         inL *= g; inR *= g;
 
@@ -251,6 +283,6 @@ public:
     }
 private:
     std::array<float, kMaxLook> dl {}, dr {}, tg {};
-    int look = 64, pos = 0; float gain = 1.0f, attack = 0.1f, release = 0.001f;
+    int look = 64, pos = 0; float gain = 1.0f, attack = 0.1f, release = 0.001f, fsl = 44100.0f, lastRel = -1.0f;
 };
 } // namespace psy

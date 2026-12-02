@@ -24,6 +24,7 @@ struct VoiceParams
     float level      = 0.7f;     // linear
     int   distModel  = 0;
     float distLowCut = 20.0f;
+    float attackSec  = 0.003f;
     float distDrive  = 0.0f, distTone = 0.8f, distMix = 1.0f;
     // modulation (already scaled)
     float lfoCutoffOct = 0.0f, lfoResonance = 0.0f, lfoPitchSemis = 0.0f;
@@ -101,6 +102,8 @@ public:
         const float ampGain = 1.0f + 0.5f * acc;
 
         const float f = currentFreq * std::exp2 ((p.tuneSemis + p.lfoPitchSemis) / 12.0f);
+        fenv.setAttack (p.attackSec);
+        aenv.setAttack (p.attackSec * 0.5f);
         dist.setTone (p.distTone);
         dist.setLowCut (p.distLowCut);
 

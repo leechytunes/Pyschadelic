@@ -101,6 +101,13 @@ APVTS::ParameterLayout PsychedelicProcessor::createLayout()
     layout.add (mkFloat (PID::revSize, "Reverb Size", R (0.0f, 1.0f, 0.001f), 0.6f, "", 2));
     layout.add (mkFloat (PID::revDamp, "Reverb Damp", R (0.0f, 1.0f, 0.001f), 0.5f, "", 2));
     layout.add (mkFloat (PID::revMix,  "Reverb Mix",  R (0.0f, 1.0f, 0.001f), 0.1f, "", 2));
+    layout.add (mkFloat (PID::revPre,  "Reverb Predelay", R (0.0f, 100.0f, 0.1f), 0.0f, " ms", 1));
+    layout.add (mkFloat (PID::revEL,   "Reverb Early/Late", R (0.0f, 1.0f, 0.001f), 0.5f, "", 2));
+    layout.add (mkFloat (PID::attack,  "Attack", skewed (0.001f, 0.5f, 0.02f), 0.003f, " s", 3));
+    layout.add (mkFloat (PID::limThresh, "Limiter Threshold", R (-18.0f, 0.0f, 0.1f), 0.0f, " dB", 1));
+    layout.add (mkFloat (PID::limRel,  "Limiter Release", skewed (10.0f, 500.0f, 80.0f), 80.0f, " ms", 0));
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { PID::eqOn, 1 }, "EQ On", true));
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { PID::distOn, 1 }, "Distortion On", true));
 
     // limiter
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { PID::limOn, 1 }, "Limiter", true));
@@ -200,6 +207,9 @@ psy::Patch PsychedelicProcessor::readPatch() const
     p.chRate = get (PID::chRate);         p.chDepth = get (PID::chDepth); p.chMix = get (PID::chMix);
     p.dlySync = (int) get (PID::dlySync); p.dlyTime = get (PID::dlyTime); p.dlyFb = get (PID::dlyFb);       p.dlyMix = get (PID::dlyMix);
     p.revSize = get (PID::revSize);       p.revDamp = get (PID::revDamp); p.revMix = get (PID::revMix);
+    p.revPre = get (PID::revPre);         p.revEL = get (PID::revEL);     p.attack = get (PID::attack);
+    p.limThresh = get (PID::limThresh);   p.limRel = get (PID::limRel);
+    p.eqOn = get (PID::eqOn) > 0.5f ? 1 : 0;  p.distOn = get (PID::distOn) > 0.5f ? 1 : 0;
     p.limOn = get (PID::limOn) > 0.5f ? 1 : 0;
     p.limGain = get (PID::limGain);       p.limCeil = get (PID::limCeil);
     p.lfoShape = (int) get (PID::lfoShape); p.lfoTarget = (int) get (PID::lfoTarget);
@@ -237,6 +247,9 @@ void PsychedelicProcessor::applyPatch (const psy::Patch& p)
     setParam (PID::dlySync, (float) p.dlySync); setParam (PID::dlyTime, p.dlyTime);
     setParam (PID::dlyFb, p.dlyFb);             setParam (PID::dlyMix, p.dlyMix);
     setParam (PID::revSize, p.revSize);         setParam (PID::revDamp, p.revDamp);    setParam (PID::revMix, p.revMix);
+    setParam (PID::revPre, p.revPre);           setParam (PID::revEL, p.revEL);        setParam (PID::attack, p.attack);
+    setParam (PID::limThresh, p.limThresh);     setParam (PID::limRel, p.limRel);
+    setParam (PID::eqOn, p.eqOn ? 1.0f : 0.0f); setParam (PID::distOn, p.distOn ? 1.0f : 0.0f);
     setParam (PID::limOn, p.limOn ? 1.0f : 0.0f);
     setParam (PID::limGain, p.limGain);         setParam (PID::limCeil, p.limCeil);
     setParam (PID::lfoShape, (float) p.lfoShape); setParam (PID::lfoTarget, (float) p.lfoTarget);
@@ -387,6 +400,20 @@ void PsychedelicProcessor::loadFactoryPreset (int index)
     applyPatch (fp.patch);
     setParam (PID::seqLen, 16.0f);   setParam (PID::swing, 0.0f);
     setParam (PID::gate, 0.55f);     setParam (PID::transpose, 0.0f);
+}
+
+void PsychedelicProcessor::loadFactoryPattern (int index)
+{
+    pushUndo();
+    pattern.loadText (Presets::patternText (Presets::factory (index).pattern));
+    setParam (PID::seqLen, 16.0f);
+}
+
+void PsychedelicProcessor::toggleFavourite (int presetIndex)
+{
+    auto it = std::find (favourites.begin(), favourites.end(), presetIndex);
+    if (it != favourites.end()) favourites.erase (it); else favourites.push_back (presetIndex);
+    saveSettings();
 }
 
 juce::File PsychedelicProcessor::getUserPresetFolder()
@@ -550,6 +577,9 @@ void PsychedelicProcessor::loadSettings()
         guiScalePercent = (pct == 75 || pct == 50 || pct == 25) ? pct : 100;
         autoAudition.store (xml->getBoolAttribute ("autoAudition", true));
         welcomeSeen.store (xml->getBoolAttribute ("welcomeSeen", false));
+        favourites.clear();
+        for (auto& t : juce::StringArray::fromTokens (xml->getStringAttribute ("favs"), ",", ""))
+            if (t.containsOnly ("0123456789") && t.isNotEmpty()) favourites.push_back (t.getIntValue());
     }
 }
 
@@ -572,6 +602,7 @@ void PsychedelicProcessor::saveSettings() const
     if (! guiScaleAuto) xml.setAttribute ("guiScale", guiScalePercent);
     xml.setAttribute ("autoAudition", autoAudition.load());
     xml.setAttribute ("welcomeSeen", welcomeSeen.load());
+    { juce::StringArray f; for (int v : favourites) f.add (juce::String (v)); xml.setAttribute ("favs", f.joinIntoString (",")); }
     auto f = settingsFile();
     f.getParentDirectory().createDirectory();
     f.replaceWithText (xml.toString());

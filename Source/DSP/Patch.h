@@ -30,5 +30,11 @@ struct Patch
     struct ModSlot { int src = 0, dst = 0; float amt = 0.0f; };   // src/dst index kModSrcNames / kModDstNames, amt -1..+1
     ModSlot mod[6];
     float distLowCut = 20.0f;             // Hz, high-pass ahead of the distortion (20 = off)
+
+    // ---- v4: envelope attack, reverb pre-delay / early-late balance, limiter threshold / release, EQ and distortion on-off
+    float attack = 0.003f;                // seconds (filter + amp envelope attack; 3 ms = the original box)
+    float revPre = 0.0f, revEL = 0.5f;    // reverb pre-delay (ms) and early (0) .. late (1) balance
+    float limThresh = 0.0f, limRel = 80.0f;   // limiter threshold (dB, 0 = none; negative pushes harder) and release (ms)
+    int   eqOn = 1, distOn = 1;
 };
 } // namespace psy

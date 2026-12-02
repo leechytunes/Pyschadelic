@@ -14,6 +14,21 @@ class Section : public juce::Component
 public:
     explicit Section (juce::String t, bool layoutChildren = true) : title (std::move (t)), doLayout (layoutChildren) {}
 
+    // new-style panel: title on the left with a round LED. With no callbacks the LED is a plain "active" light;
+    // with callbacks it is a real on/off switch (click the LED).
+    void setLedTitle (std::function<bool()> isOn = {}, std::function<void()> toggle = {})
+    {
+        ledTitle = true; ledState = std::move (isOn); ledToggle = std::move (toggle);
+    }
+    void setFlash (float f) { if (f != flash) { flash = f; repaint(); } }
+    void setGlowOutline (bool on) { glowOutline = on; }
+    void setTitle (const juce::String& t) { title = t; repaint(); }
+    bool ledIsOn() const { return ledState ? ledState() : true; }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (ledTitle && ledToggle && e.position.x < 150.0f && e.position.y < 28.0f) { ledToggle(); repaint(); }
+    }
+
     void addChild (juce::Component& c, float weight = 1.0f)
     {
         addAndMakeVisible (c);
@@ -43,6 +58,30 @@ public:
         g.setColour (silverEdge.withAlpha (0.8f));
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
 
+        if (glowOutline)
+        {
+            for (int i = 3; i >= 1; --i) { g.setColour (blue.withAlpha (0.10f * (float) (4 - i))); g.drawRoundedRectangle (r.expanded ((float) i * 0.8f), 5.0f, 1.6f); }
+            g.setColour (blue.withAlpha (0.95f)); g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.8f);
+        }
+        if (flash > 0.01f)
+        {
+            for (int i = 4; i >= 1; --i) { g.setColour (blue.withAlpha (flash * 0.18f * (float) (5 - i))); g.drawRoundedRectangle (r.expanded ((float) i * 0.9f), 5.0f, 2.0f); }
+            g.setColour (blue.withAlpha (flash)); g.drawRoundedRectangle (r, 4.0f, 2.2f);
+        }
+
+        if (ledTitle)
+        {
+            const bool on = ledIsOn();
+            const auto led = juce::Rectangle<float> (14.0f, 7.0f, 15.0f, 15.0f);
+            if (on) for (int i = 3; i >= 1; --i) { g.setColour (blue.withAlpha (0.14f * (float) i)); g.fillEllipse (led.expanded ((float) i * 1.6f)); }
+            g.setColour (juce::Colour (0xff0a1020)); g.fillEllipse (led);
+            g.setColour (on ? blue : silverEdge); g.drawEllipse (led.reduced (0.8f), on ? 2.6f : 1.4f);
+            if (on) { g.setColour (juce::Colour (0xffbfe0ff).withAlpha (0.8f)); g.fillEllipse (led.reduced (5.0f)); }
+            g.setFont (PsyLookAndFeel::mono (16.0f, true));
+            g.setColour (juce::Colours::white.withAlpha (0.55f)); g.drawText (title, 37, 6, getWidth() - 40, 18, juce::Justification::centredLeft);
+            g.setColour (ink);                                    g.drawText (title, 37, 5, getWidth() - 40, 18, juce::Justification::centredLeft);
+            return;
+        }
         // centred caption, like the printed titles on a hardware panel
         g.setFont (PsyLookAndFeel::mono (11.5f, true));
         g.setColour (juce::Colours::white.withAlpha (0.55f));
@@ -54,7 +93,7 @@ public:
     void resized() override
     {
         if (! doLayout) return;
-        auto area = getLocalBounds().withTrimmedTop (24).reduced (6, 4);
+        auto area = getLocalBounds().withTrimmedTop (ledTitle ? 30 : 24).reduced (6, 4);
         float total = 0.0f;
         for (auto& i : items) total += i.weight;
         if (total <= 0.0f) return;
@@ -73,6 +112,10 @@ private:
     juce::String title;
     bool doLayout;
     std::vector<Item> items;
+    bool ledTitle = false, glowOutline = false;
+    float flash = 0.0f;
+    std::function<bool()> ledState;
+    std::function<void()> ledToggle;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -134,10 +177,12 @@ public:
     {
         auto r = getLocalBounds();
         label.setBounds (r.removeFromTop (15));
-        box.setBounds (r.withSizeKeepingCentre (juce::jmin (r.getWidth() - 6, 110), 24));
+        box.setBounds (r.withSizeKeepingCentre (juce::jmin (r.getWidth() - 6, maxBoxW), 24));
     }
     void setTip (const juce::String& t) { box.setTooltip (t); label.setTooltip (t); }
+    void setMaxBoxWidth (int w) { maxBoxW = w; resized(); }
 private:
+    int maxBoxW = 110;
     juce::ComboBox box;
     juce::Label label;
     std::unique_ptr<APVTS::ComboBoxAttachment> attach;
@@ -157,6 +202,147 @@ public:
 private:
     juce::ToggleButton btn;
     std::unique_ptr<APVTS::ButtonAttachment> attach;
+};
+
+// ---------------------------------------------------------------------------------------
+// Button with a drawn icon (and optional text / drop-down arrow), in the plugin's glossy style
+class IconButton : public juce::Button
+{
+public:
+    enum class Icon { None, Sine, FilterIc, Env, Grid, Heart, Copy, Shuffle, Pencil, Dice, Folder, Keys, Up, Down, Prev, Next };
+    IconButton (const juce::String& text, Icon ic, bool dropArrow = false) : juce::Button (text), icon (ic), arrow (dropArrow) {}
+
+    void paintButton (juce::Graphics& g, bool hover, bool down) override
+    {
+        using namespace psycol;
+        getLookAndFeel().drawButtonBackground (g, *this, juce::Colours::transparentBlack, hover, down);
+        auto r = getLocalBounds().toFloat().reduced (3.0f);
+        const bool on = getToggleState();
+        const auto col = (on || (down && ! isFlat)) ? juce::Colours::white : (isEnabled() ? psycol::text : psycol::dim);
+        const auto t = getButtonText();
+        const float isz = juce::jmin (r.getHeight() - 6.0f, 20.0f);
+        if (arrow) r.removeFromRight (22.0f);
+        juce::Rectangle<float> ir;
+        if (icon != Icon::None)
+        {
+            const float w = t.isEmpty() ? r.getWidth() : isz;
+            ir = t.isEmpty() ? r.withSizeKeepingCentre (isz, isz) : r.removeFromLeft (w + 6.0f).withTrimmedLeft (4.0f).withSizeKeepingCentre (isz, isz);
+            drawIcon (g, ir, col);
+        }
+        if (t.isNotEmpty())
+        {
+            g.setColour (col);
+            g.setFont (PsyLookAndFeel::mono (juce::jmin (14.0f, getHeight() * 0.46f), true));
+            g.drawText (t, r.toNearestInt(), icon == Icon::None && ! arrow ? juce::Justification::centred : (arrow ? juce::Justification::centredLeft : juce::Justification::centred), true);
+        }
+        if (arrow)
+        {
+            juce::Path a;  const float cx = (float) getWidth() - 14.0f, cy = (float) getHeight() * 0.5f;
+            a.addTriangle (cx - 5.0f, cy - 3.0f, cx + 5.0f, cy - 3.0f, cx, cy + 3.5f);
+            g.setColour (blue); g.fillPath (a);
+        }
+    }
+    bool isFlat = false;
+private:
+    void drawIcon (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c) const
+    {
+        g.setColour (c);
+        const auto st = juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
+        juce::Path p;
+        const float x = r.getX(), y = r.getY(), w = r.getWidth(), h = r.getHeight();
+        switch (icon)
+        {
+            case Icon::Sine:     p.startNewSubPath (x, y + h * 0.5f);
+                                 for (int i = 1; i <= 24; ++i) p.lineTo (x + w * (float) i / 24.0f, y + h * 0.5f - std::sin ((float) i / 24.0f * 6.2831853f) * h * 0.36f);
+                                 g.strokePath (p, st); break;
+            case Icon::FilterIc: g.drawEllipse (r.reduced (1.5f), 1.8f);
+                                 p.startNewSubPath (x + w * 0.28f, y + h * 0.58f); p.quadraticTo (x + w * 0.5f, y + h * 0.2f, x + w * 0.72f, y + h * 0.62f);
+                                 g.strokePath (p, st); break;
+            case Icon::Env:      p.startNewSubPath (x, y + h * 0.9f); p.lineTo (x + w * 0.3f, y + h * 0.1f); p.lineTo (x + w * 0.45f, y + h * 0.55f);
+                                 p.lineTo (x + w * 0.75f, y + h * 0.55f); p.lineTo (x + w, y + h * 0.9f); g.strokePath (p, st); break;
+            case Icon::Grid:     for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j)
+                                     g.fillRoundedRectangle (x + w * (float) i / 3.0f + 0.6f, y + h * (float) j / 3.0f + 0.6f, w / 3.0f - 1.8f, h / 3.0f - 1.8f, 1.2f);
+                                 break;
+            case Icon::Heart:    p.startNewSubPath (x + w * 0.5f, y + h * 0.9f);
+                                 p.cubicTo (x - w * 0.25f, y + h * 0.4f, x + w * 0.2f, y - h * 0.15f, x + w * 0.5f, y + h * 0.25f);
+                                 p.cubicTo (x + w * 0.8f, y - h * 0.15f, x + w * 1.25f, y + h * 0.4f, x + w * 0.5f, y + h * 0.9f);
+                                 if (getToggleState()) g.fillPath (p); else g.strokePath (p, st); break;
+            case Icon::Copy:     g.drawRoundedRectangle (x + w * 0.1f, y + h * 0.28f, w * 0.6f, h * 0.62f, 2.0f, 1.8f);
+                                 g.drawRoundedRectangle (x + w * 0.3f, y + h * 0.08f, w * 0.6f, h * 0.62f, 2.0f, 1.8f); break;
+            case Icon::Shuffle:  p.startNewSubPath (x, y + h * 0.25f); p.lineTo (x + w * 0.35f, y + h * 0.25f); p.lineTo (x + w * 0.65f, y + h * 0.75f); p.lineTo (x + w * 0.88f, y + h * 0.75f);
+                                 p.startNewSubPath (x, y + h * 0.75f); p.lineTo (x + w * 0.35f, y + h * 0.75f); p.lineTo (x + w * 0.65f, y + h * 0.25f); p.lineTo (x + w * 0.88f, y + h * 0.25f);
+                                 g.strokePath (p, st);
+                                 { juce::Path a; a.addTriangle (x + w, y + h * 0.25f, x + w * 0.85f, y + h * 0.1f, x + w * 0.85f, y + h * 0.4f); g.fillPath (a);
+                                   juce::Path b; b.addTriangle (x + w, y + h * 0.75f, x + w * 0.85f, y + h * 0.6f, x + w * 0.85f, y + h * 0.9f); g.fillPath (b); }
+                                 break;
+            case Icon::Pencil:   p.startNewSubPath (x + w * 0.1f, y + h * 0.9f); p.lineTo (x + w * 0.18f, y + h * 0.62f); p.lineTo (x + w * 0.72f, y + h * 0.08f);
+                                 p.lineTo (x + w * 0.92f, y + h * 0.28f); p.lineTo (x + w * 0.38f, y + h * 0.82f); p.closeSubPath(); g.fillPath (p); break;
+            case Icon::Dice:     g.drawRoundedRectangle (r.reduced (1.5f), 3.0f, 1.8f);
+                                 for (auto q : { juce::Point<float> (0.3f, 0.3f), { 0.7f, 0.3f }, { 0.5f, 0.5f }, { 0.3f, 0.7f }, { 0.7f, 0.7f } })
+                                     g.fillEllipse (x + w * q.x - 1.7f, y + h * q.y - 1.7f, 3.4f, 3.4f);
+                                 break;
+            case Icon::Folder:   p.addRoundedRectangle (x, y + h * 0.28f, w, h * 0.62f, 2.0f); p.addRoundedRectangle (x, y + h * 0.14f, w * 0.45f, h * 0.2f, 1.5f);
+                                 g.setColour (juce::Colour (0xffffb92e)); g.fillPath (p); break;
+            case Icon::Keys:     g.drawRoundedRectangle (r.reduced (1.0f), 2.0f, 1.6f);
+                                 for (int i = 1; i < 5; ++i) g.drawVerticalLine ((int) (x + w * (float) i / 5.0f), y + h * 0.3f, y + h - 1.5f);
+                                 for (int i : { 1, 2, 4 }) g.fillRect (x + w * (float) i / 5.0f - 1.8f, y + 1.5f, 3.6f, h * 0.5f);
+                                 break;
+            case Icon::Up:       p.startNewSubPath (x + w * 0.15f, y + h * 0.7f); p.lineTo (x + w * 0.5f, y + h * 0.3f); p.lineTo (x + w * 0.85f, y + h * 0.7f); g.strokePath (p, st); break;
+            case Icon::Down:     p.startNewSubPath (x + w * 0.15f, y + h * 0.3f); p.lineTo (x + w * 0.5f, y + h * 0.7f); p.lineTo (x + w * 0.85f, y + h * 0.3f); g.strokePath (p, st); break;
+            case Icon::Prev:     p.startNewSubPath (x + w * 0.65f, y + h * 0.1f); p.lineTo (x + w * 0.3f, y + h * 0.5f); p.lineTo (x + w * 0.65f, y + h * 0.9f); g.strokePath (p, st); break;
+            case Icon::Next:     p.startNewSubPath (x + w * 0.35f, y + h * 0.1f); p.lineTo (x + w * 0.7f, y + h * 0.5f); p.lineTo (x + w * 0.35f, y + h * 0.9f); g.strokePath (p, st); break;
+            default: break;
+        }
+    }
+    Icon icon; bool arrow;
+};
+
+// ---------------------------------------------------------------------------------------
+// Panel with two tabs along its top edge (each tab has a round LED).  Used for REVERB | DELAY (pick which one you see)
+// and EQ | LIMITER (switch each on or off).  The editor places the controls itself.
+class TabbedPanel : public Section
+{
+public:
+    struct Tab { juce::String name; std::function<bool()> isOn; std::function<void()> onClick; };
+    TabbedPanel() : Section ("", false) {}
+    void setTabs (Tab a, Tab b) { tabs[0] = std::move (a); tabs[1] = std::move (b); }
+    juce::Rectangle<int> tabRect (int i) const
+    {
+        auto r = getLocalBounds().reduced (12, 0).withTrimmedTop (9).withHeight (30);
+        const int w = (r.getWidth() - 12) / 2;
+        return i == 0 ? r.removeFromLeft (w) : r.removeFromRight (w);
+    }
+    void paint (juce::Graphics& g) override
+    {
+        using namespace psycol;
+        Section::paint (g);
+        for (int i = 0; i < 2; ++i)
+        {
+            auto r = tabRect (i).toFloat();
+            const bool on = tabs[i].isOn && tabs[i].isOn();
+            g.setColour (juce::Colours::black.withAlpha (0.30f)); g.fillRoundedRectangle (r.translated (0.0f, 2.0f), 5.0f);
+            g.setGradientFill (on ? juce::ColourGradient (juce::Colour (0xff1d58c8), 0.0f, r.getY(), juce::Colour (0xff0a2a73), 0.0f, r.getBottom(), false)
+                                  : juce::ColourGradient (juce::Colour (0xff2c3544), 0.0f, r.getY(), juce::Colour (0xff0b0f18), 0.0f, r.getBottom(), false));
+            g.fillRoundedRectangle (r, 5.0f);
+            g.setColour (juce::Colours::white.withAlpha (on ? 0.14f : 0.12f)); g.drawLine (r.getX() + 5.0f, r.getY() + 1.0f, r.getRight() - 5.0f, r.getY() + 1.0f, 1.0f);
+            g.setColour (on ? blue : silverEdge); g.drawRoundedRectangle (r, 5.0f, on ? 1.6f : 1.0f);
+            const auto led = juce::Rectangle<float> (r.getX() + 14.0f, r.getCentreY() - 7.0f, 14.0f, 14.0f);
+            if (on) for (int k = 3; k >= 1; --k) { g.setColour (blue.withAlpha (0.14f * (float) k)); g.fillEllipse (led.expanded ((float) k * 1.5f)); }
+            g.setColour (on ? juce::Colour (0xffeaf3ff) : juce::Colour (0xff12161f)); g.fillEllipse (led);
+            g.setColour (on ? blue : silverEdge); g.drawEllipse (led, 1.6f);
+            g.setColour (on ? juce::Colours::white : dim);
+            g.setFont (PsyLookAndFeel::mono (15.0f, true));
+            g.drawText (tabs[i].name, r.withTrimmedLeft (36.0f).toNearestInt(), juce::Justification::centredLeft);
+        }
+    }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        for (int i = 0; i < 2; ++i)
+            if (tabRect (i).contains (e.getPosition()) && tabs[i].onClick) { tabs[i].onClick(); repaint(); }
+    }
+    juce::Rectangle<int> contentArea() const { return getLocalBounds().reduced (10, 0).withTrimmedTop (44).withTrimmedBottom (6); }
+private:
+    Tab tabs[2];
 };
 
 // ---------------------------------------------------------------------------------------
@@ -225,49 +411,51 @@ public:
     void paint (juce::Graphics& g) override
     {
         using namespace psycol;
-        auto b = getLocalBounds();
-        g.setFont (PsyLookAndFeel::mono (10.5f, true));
-        g.setColour (inkDim);
-        g.drawText (caption, b.removeFromBottom (15), juce::Justification::centred);
+        g.setFont (PsyLookAndFeel::mono (16.0f, true));
+        const juce::Rectangle<int> capR (0, getHeight() - 24, getWidth(), 24);
+        g.setColour (juce::Colours::white.withAlpha (0.5f)); g.drawText (caption, capR.translated (0, 1), juce::Justification::centred);
+        g.setColour (ink); g.drawText (caption, capR, juce::Justification::centred);
 
         const auto d = dialArea();
         const float cx = d.getCentreX(), cy = d.getCentreY(), r = d.getWidth() * 0.5f;
-        // knob body: soft drop shadow, knurled silver collar, glossy black dome (matches the other knobs)
-        for (int i = 7; i >= 1; --i)
+        // big metal dial: soft shadow, bright bevelled ring, dark groove, light cap with a chunky white pointer bar
+        for (int i = 8; i >= 1; --i)
         {
-            g.setColour (juce::Colours::black.withAlpha (0.07f));
-            g.fillEllipse (d.expanded ((float) i * 0.9f).translated (0.0f, (float) i * 1.3f));
+            g.setColour (juce::Colours::black.withAlpha (0.065f));
+            g.fillEllipse (d.expanded ((float) i * 0.9f).translated (0.0f, (float) i * 1.4f));
         }
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffbfcff), cx, cy - r, juce::Colour (0xff4f5868), cx, cy + r, false));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffdfdff), cx - r * 0.6f, cy - r, juce::Colour (0xff59616f), cx + r * 0.6f, cy + r, false));
         g.fillEllipse (d);
-        g.setColour (juce::Colour (0xff2a303c)); g.drawEllipse (d, 1.2f);
-        for (int k = 0; k < 40; ++k)
-        {
-            const float t = juce::MathConstants<float>::twoPi * (float) k / 40.0f;
-            g.setColour (juce::Colours::black.withAlpha (0.35f));
-            g.drawLine (cx + std::sin (t) * r * 0.90f, cy - std::cos (t) * r * 0.90f, cx + std::sin (t) * r * 0.99f, cy - std::cos (t) * r * 0.99f, 1.0f);
-        }
-        auto cap = d.reduced (r * 0.16f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff59657c), cx - r * 0.3f, cy - r * 0.5f, juce::Colour (0xff020407), cx + r * 0.4f, cy + r * 0.8f, true));
+        g.setColour (juce::Colour (0xff1b212b)); g.drawEllipse (d, 1.4f);
+        auto groove = d.reduced (r * 0.10f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1a202b), cx, cy - r, juce::Colour (0xff6d7788), cx, cy + r, false));
+        g.fillEllipse (groove);
+        auto cap = d.reduced (r * 0.15f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffeef1f6), cx - r * 0.5f, cy - r * 0.7f, juce::Colour (0xff8c95a4), cx + r * 0.5f, cy + r * 0.8f, false));
         g.fillEllipse (cap);
-        g.setColour (blue.withAlpha (0.55f)); g.drawEllipse (cap, 1.4f);
-        g.setColour (juce::Colours::white.withAlpha (0.22f));
-        g.fillEllipse (juce::Rectangle<float> (cap.getWidth() * 0.55f, cap.getHeight() * 0.28f).withCentre ({ cx - r * 0.1f, cap.getY() + cap.getHeight() * 0.24f }));
-        // pointer with a blue glow
+        g.setColour (juce::Colours::white.withAlpha (0.5f)); g.drawEllipse (cap.reduced (1.0f), 1.2f);
+        // pointer: a wide rounded bar from the centre to near the rim (rotates with the dial)
         const float a = angleOf (index);
-        const juce::Point<float> tip (cx + std::sin (a) * r * 0.78f, cy - std::cos (a) * r * 0.78f), mid (cx + std::sin (a) * r * 0.30f, cy - std::cos (a) * r * 0.30f);
-        for (int i = 3; i >= 1; --i) { g.setColour (blue.withAlpha (0.10f * (float) i)); g.drawLine ({ mid, tip }, 3.0f + (float) i * 2.2f); }
-        g.setColour (juce::Colour (0xffeaf3ff)); g.drawLine ({ mid, tip }, 3.0f);
+        juce::Path bar;  bar.addRoundedRectangle (-r * 0.19f, -r * 0.80f, r * 0.38f, r * 1.18f, r * 0.12f);
+        const auto xf = juce::AffineTransform::rotation (a).translated (cx, cy);
+        juce::Path shadowBar (bar);  shadowBar.applyTransform (xf.translated (2.0f, 3.0f));
+        g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillPath (shadowBar);
+        bar.applyTransform (xf);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffffff), cx - r * 0.2f, cy - r * 0.6f, juce::Colour (0xffb7bfcc), cx + r * 0.2f, cy + r * 0.4f, false));
+        g.fillPath (bar);
+        g.setColour (juce::Colour (0xff424a58)); g.strokePath (bar, juce::PathStrokeType (1.0f));
+        g.setColour (blue.withAlpha (0.9f));                                       // blue indicator line on the bar
+        g.drawLine (cx + std::sin (a) * r * 0.42f, cy - std::cos (a) * r * 0.42f, cx + std::sin (a) * r * 0.74f, cy - std::cos (a) * r * 0.74f, 2.4f);
 
         // the three positions
         static const char* names[3] = { "EXT", "SEQ", "ARP" };
-        g.setFont (PsyLookAndFeel::mono (13.0f, true));
+        g.setFont (PsyLookAndFeel::mono (15.0f, true));
         for (int i = 0; i < 3; ++i)
         {
-            const float ang = angleOf (i), lr = r + 14.0f;
+            const float ang = angleOf (i), lr = r + 17.0f - (i == 1 ? 0.0f : 4.0f) * 0.0f;
             const juce::Point<float> p (cx + std::sin (ang) * lr, cy - std::cos (ang) * lr);
             const bool on = (i == index);
-            g.setColour (on ? blueDark : inkDim.withAlpha (0.75f));
+            g.setColour (on ? ink : inkDim.withAlpha (0.8f));
             g.drawText (names[i], juce::Rectangle<float> (40.0f, 14.0f).withCentre (p), juce::Justification::centred);
             g.setColour (on ? blue : silverEdge);
             g.fillEllipse (juce::Rectangle<float> (on ? 6.0f : 4.0f, on ? 6.0f : 4.0f).withCentre ({ cx + std::sin (ang) * (r + 3.0f), cy - std::cos (ang) * (r + 3.0f) }));
@@ -287,13 +475,13 @@ public:
     void setTip (const juce::String& t) { setTooltip (t); }
 
 private:
-    static int posOf (int i) { return i == 0 ? 1 : (i == 1 ? 0 : 2); }          // dial reads SEQ - EXT - ARP left to right
-    static int idxAt (int pos) { return pos == 0 ? 1 : (pos == 1 ? 0 : 2); }
+    static int posOf (int i) { return i; }          // dial reads EXT - SEQ - ARP left to right
+    static int idxAt (int pos) { return pos; }
     static float angleOf (int i) { return juce::degreesToRadians (-52.0f + 52.0f * (float) posOf (i)); }
     juce::Rectangle<float> dialArea() const
     {
-        auto b = getLocalBounds().toFloat().withTrimmedBottom (15.0f).withTrimmedTop (22.0f);
-        const float s = juce::jmin (b.getWidth() - 74.0f, b.getHeight() - 2.0f);
+        auto b = getLocalBounds().toFloat().withTrimmedBottom (26.0f).withTrimmedTop (34.0f);
+        const float s = juce::jmin (b.getWidth() - 86.0f, b.getHeight() - 2.0f);
         return juce::Rectangle<float> (s, s).withCentre (b.getCentre());
     }
     void set (int i) { attach.setValueAsCompleteGesture ((float) juce::jlimit (0, 2, i)); }
@@ -898,4 +1086,55 @@ public:
     }
 private:
     float level = 0.0f;
+};
+
+// ---------------------------------------------------------------------------------------
+// "MORE SOUND SETTINGS": the controls that are not on the main window (waveform, arpeggiator, LFO, chorus, output).
+// Opened from SETTINGS. They are still part of every preset, so nothing is lost.
+class ExtraPanel : public juce::Component
+{
+public:
+    explicit ExtraPanel (APVTS& a)
+        : wave (a, PID::wave, "WAVE"), arpMode (a, PID::arpMode, "MODE"), arpRate (a, PID::arpRate, "RATE"), arpOct (a, PID::arpOct, "OCTAVES"),
+          arpGate (a, PID::arpGate, "GATE"), arpAccent (a, PID::arpAccent, "ACCENT"), arpSlide (a, PID::arpSlide, "SLIDE"), arpLatch (a, PID::arpLatch, "LATCH"),
+          lfoShape (a, PID::lfoShape, "SHAPE"), lfoSync (a, PID::lfo1Sync, "SYNC"), lfoRate (a, PID::lfoRate, "RATE"), lfoTarget (a, PID::lfoTarget, "TARGET"), lfoDepth (a, PID::lfoDepth, "DEPTH"),
+          chRate (a, PID::chRate, "RATE"), chDepth (a, PID::chDepth, "DEPTH"), chMix (a, PID::chMix, "MIX"),
+          level (a, PID::level, "LEVEL"), ceil (a, PID::limCeil, "CEILING"), push (a, PID::limGain, "PUSH"), midHz (a, PID::eqMidHz, "MID HZ")
+    {
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &wave, &arpMode, &arpRate, &arpOct, &arpGate, &arpAccent, &arpSlide, &arpLatch,
+                 &lfoShape, &lfoSync, &lfoRate, &lfoTarget, &lfoDepth, &chRate, &chDepth, &chMix, &level, &ceil, &push, &midHz })
+            addAndMakeVisible (c);
+        setSize (760, 470);
+    }
+    void paint (juce::Graphics& g) override
+    {
+        using namespace psycol;
+        g.fillAll (juce::Colour (0xff0c1220));
+        g.setFont (PsyLookAndFeel::mono (13.0f, true));
+        const char* names[5] = { "OSCILLATOR", "ARPEGGIATOR", "LFO", "CHORUS + EQ", "OUTPUT" };
+        for (int i = 0; i < 5; ++i)
+        {
+            g.setColour (blue); g.drawText (names[i], 12, 8 + i * 92, 200, 16, juce::Justification::centredLeft);
+            g.setColour (silverEdge.withAlpha (0.5f)); g.drawHorizontalLine (26 + i * 92, 12.0f, (float) getWidth() - 12.0f);
+        }
+    }
+    void resized() override
+    {
+        auto row = [&] (int i) { return juce::Rectangle<int> (12, 30 + i * 92, getWidth() - 24, 62); };
+        auto place = [] (juce::Rectangle<int> r, std::initializer_list<std::pair<juce::Component*, float>> items)
+        {
+            float tot = 0; for (auto& it : items) tot += it.second;
+            float x = (float) r.getX();
+            for (auto& it : items) { const int w = juce::roundToInt ((float) r.getWidth() * it.second / tot); if (it.first != nullptr) it.first->setBounds ((int) x, r.getY(), w, r.getHeight()); x += (float) w; }
+        };
+        place (row (0), { { &wave, 1.0f }, { nullptr, 0.0f } });
+        place (row (1), { { &arpMode, 1.4f }, { &arpRate, 1.1f }, { &arpOct, 1.0f }, { &arpGate, 1.0f }, { &arpAccent, 1.4f }, { &arpSlide, 1.4f }, { &arpLatch, 1.0f } });
+        place (row (2), { { &lfoShape, 1.1f }, { &lfoSync, 1.1f }, { &lfoRate, 1.0f }, { &lfoTarget, 1.2f }, { &lfoDepth, 1.0f } });
+        place (row (3), { { &chRate, 1.0f }, { &chDepth, 1.0f }, { &chMix, 1.0f }, { &midHz, 1.0f } });
+        place (row (4), { { &level, 1.0f }, { &ceil, 1.0f }, { &push, 1.0f }, { nullptr, 1.0f } });
+    }
+private:
+    ChoiceBox wave, arpMode, arpRate;  Knob arpOct, arpGate;  ChoiceBox arpAccent, arpSlide;  ToggleBox arpLatch;
+    ChoiceBox lfoShape, lfoSync;  Knob lfoRate;  ChoiceBox lfoTarget;  Knob lfoDepth;
+    Knob chRate, chDepth, chMix, level, ceil, push, midHz;
 };

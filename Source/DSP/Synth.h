@@ -14,8 +14,9 @@ inline VoiceParams voiceFromPatch (const Patch& p)
     v.cutoffHz = p.cutoff; v.resonance = p.res; v.envMod = p.envmod; v.decaySec = p.decay;
     v.accentAmt = p.accent; v.slideSec = p.slide;
     v.level = std::pow (10.0f, p.level / 20.0f);
-    v.distModel = p.distModel; v.distDrive = p.drive; v.distTone = p.distTone; v.distMix = p.distMix;
+    v.distModel = p.distModel; v.distDrive = p.drive; v.distTone = p.distTone; v.distMix = p.distOn ? p.distMix : 0.0f;
     v.distLowCut = p.distLowCut;
+    v.attackSec = p.attack;
     return v;
 }
 

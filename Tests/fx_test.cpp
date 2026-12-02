@@ -31,14 +31,14 @@ int main()
         {
             float x = (i % 24000 < 600 ? 1.8f : 0.5f) * (float) std::sin (6.2831853 * 110.0 * i / fs);
             if (i == 5000) x = 4.0f;
-            float l, r; lim.process (x, -x, 12.0f, -1.0f, true, l, r);
+            float l, r; lim.process (x, -x, 12.0f, -1.0f, true, 80.0f, l, r);
             if (! std::isfinite (l)) ++nan; peak = std::max (peak, std::fabs (l)); dcBad += l;
         }
         const float ceil = std::pow (10.0f, -1.0f / 20.0f);
         printf ("  peak %.4f (ceiling %.4f)\n", peak, ceil);
         CHECK (peak <= ceil + 1e-5f, "output never exceeds ceiling");
         CHECK (nan == 0, "no NaN");
-        Limiter lim2; lim2.prepare (fs); float y1 = 0, yl, yr; for (int i = 0; i < 4800; ++i) lim2.process (0.3f, 0.3f, 0.0f, -0.3f, true, yl, yr), y1 = yl;
+        Limiter lim2; lim2.prepare (fs); float y1 = 0, yl, yr; for (int i = 0; i < 4800; ++i) lim2.process (0.3f, 0.3f, 0.0f, -0.3f, true, 80.0f, yl, yr), y1 = yl;
         CHECK (std::fabs (y1 - 0.3f) < 0.002f, "quiet signal passes untouched");
     }
     // ---- reverb: stable, decays, bigger size = longer tail
@@ -49,7 +49,7 @@ int main()
             Reverb r; r.prepare (fs); double late = 0; float l, rr; bool fin = true;
             for (int i = 0; i < (int) fs * 8; ++i)
             {
-                r.process (i == 0 ? 1.0f : 0.0f, i == 0 ? 1.0f : 0.0f, size, 0.5f, 1.0f, l, rr);
+                r.process (i == 0 ? 1.0f : 0.0f, i == 0 ? 1.0f : 0.0f, size, 0.5f, 1.0f, 0.0f, 0.5f, l, rr);
                 if (! std::isfinite (l)) fin = false;
                 if (i > (int) (fs * 4)) late += l * l;
             }

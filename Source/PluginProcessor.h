@@ -82,6 +82,10 @@ public:
 
     // presets
     void loadFactoryPreset (int index);
+    void loadFactoryPattern (int index);                       // pattern only - the sound is left alone
+    bool isFavourite (int presetIndex) const { return std::find (favourites.begin(), favourites.end(), presetIndex) != favourites.end(); }
+    void toggleFavourite (int presetIndex);
+    const std::vector<int>& getFavourites() const { return favourites; }
     bool saveUserPreset (const juce::String& name);
     bool loadUserPreset (const juce::File& file);
     static juce::File getUserPresetFolder();
@@ -112,6 +116,7 @@ private:
     psy::Performer performer;                            // MIDI + pattern preview -> synth (pure C++, unit tested)
     std::vector<psy::MidiEvent> midiEvents;              // reused every block, no allocation on the audio thread
     double sampleRateHz = 44100.0;
+    std::vector<int> favourites;                         // factory preset numbers marked with the heart
     int guiScalePercent = 100;
     bool guiScaleAuto = true;
     std::unique_ptr<juce::XmlElement> abState[2];

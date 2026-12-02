@@ -1,107 +1,109 @@
 #include "PluginEditor.h"
 
+namespace
+{
+struct ReverbPreset { const char* name; float pre, el, size, damp, mix; };
+struct DelayPreset  { const char* name; int sync; float time, fb, mix; };
+const ReverbPreset kReverbPresets[] = {
+    { "- Init -",       0.0f, 0.50f, 0.60f, 0.50f, 0.10f },
+    { "Tight Room",     0.0f, 0.30f, 0.25f, 0.60f, 0.12f },
+    { "Bright Plate",  10.0f, 0.55f, 0.50f, 0.30f, 0.20f },
+    { "Warehouse Hall",25.0f, 0.70f, 0.80f, 0.55f, 0.28f },
+    { "Dark Cave",     40.0f, 0.80f, 0.95f, 0.80f, 0.35f },
+    { "Gated Slap",     5.0f, 0.20f, 0.35f, 0.50f, 0.30f },
+    { "Wide Wash",     30.0f, 0.90f, 0.90f, 0.35f, 0.42f } };
+const DelayPreset kDelayPresets[] = {
+    { "- Init -",         0, 300.0f, 0.40f, 0.15f },
+    { "Dotted Dub",       3, 300.0f, 0.55f, 0.32f },
+    { "Slapback",         0, 110.0f, 0.15f, 0.25f },
+    { "Long Ping",        4, 300.0f, 0.60f, 0.28f },
+    { "Tight 16th",       1, 300.0f, 0.30f, 0.20f },
+    { "Eighth Echo",      2, 300.0f, 0.45f, 0.24f } };
+}
+
 PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     : AudioProcessorEditor (&p), proc (p),
-      wave (p.apvts, PID::wave), tune (p.apvts, PID::tune, "TUNE"), sub (p.apvts, PID::sub, "SUB"),
+      tune (p.apvts, PID::tune, "TUNE"), sub (p.apvts, PID::sub, "SUB"),
       cutoff (p.apvts, PID::cutoff, "CUTOFF"), res (p.apvts, PID::res, "RESO"), filterDisplay (p.apvts),
-      envmod (p.apvts, PID::envmod, "ENV MOD"), decay (p.apvts, PID::decay, "DECAY"),
+      envmod (p.apvts, PID::envmod, "ENV MOD"), attack (p.apvts, PID::attack, "ATTACK"), decay (p.apvts, PID::decay, "DECAY"),
       accent (p.apvts, PID::accent, "ACCENT"), slide (p.apvts, PID::slide, "SLIDE"),
       distModel (p.apvts, PID::driveMode, "MODEL"), drive (p.apvts, PID::drive, "DRIVE"),
       distTone (p.apvts, PID::distTone, "TONE"), distMix (p.apvts, PID::distMix, "MIX"), distLowCut (p.apvts, PID::distLowCut, "LOW CUT"),
-      eqLow (p.apvts, PID::eqLow, "LOW"), eqMid (p.apvts, PID::eqMid, "MID"),
-      eqMidHz (p.apvts, PID::eqMidHz, "MID HZ"), eqHigh (p.apvts, PID::eqHigh, "HIGH"),
-      chRate (p.apvts, PID::chRate, "RATE"), chDepth (p.apvts, PID::chDepth, "DEPTH"), chMix (p.apvts, PID::chMix, "MIX"),
-      lfoShape (p.apvts, PID::lfoShape, "SHAPE"), lfoSync (p.apvts, PID::lfo1Sync, "SYNC"), lfoTarget (p.apvts, PID::lfoTarget, "TARGET"),
-      lfoRate (p.apvts, PID::lfoRate, "RATE"), lfoDepth (p.apvts, PID::lfoDepth, "DEPTH"),
-      playMode (p.apvts, PID::playMode, "PLAY MODE"), arpMode (p.apvts, PID::arpMode, "MODE"), arpRate (p.apvts, PID::arpRate, "RATE"),
-      arpOct (p.apvts, PID::arpOct, "OCTAVES"), arpGate (p.apvts, PID::arpGate, "GATE"),
-      arpAccent (p.apvts, PID::arpAccent, "ACCENT"), arpSlide (p.apvts, PID::arpSlide, "SLIDE"), arpLatch (p.apvts, PID::arpLatch, "LATCH"),
-      dlySync (p.apvts, PID::dlySync, "SYNC"), dlyTime (p.apvts, PID::dlyTime, "TIME"),
-      dlyFb (p.apvts, PID::dlyFb, "FEEDBACK"), dlyMix (p.apvts, PID::dlyMix, "MIX"),
-      revSize (p.apvts, PID::revSize, "SIZE"), revDamp (p.apvts, PID::revDamp, "DAMP"), revMix (p.apvts, PID::revMix, "MIX"),
-      level (p.apvts, PID::level, "LEVEL"), limOn (p.apvts, PID::limOn, "LIMITER"),
-      limGain (p.apvts, PID::limGain, "PUSH"), limCeil (p.apvts, PID::limCeil, "CEILING"),
+      playMode (p.apvts, PID::playMode, "PLAY MODE"),
+      revPre (p.apvts, PID::revPre, "PREDELAY"), revEL (p.apvts, PID::revEL, "EARLY/LATE"), revSize (p.apvts, PID::revSize, "FEEDBACK"), revMix (p.apvts, PID::revMix, "MIX"),
+      dlySync (p.apvts, PID::dlySync, "SYNC"), dlyTime (p.apvts, PID::dlyTime, "TIME"), dlyFb (p.apvts, PID::dlyFb, "FEEDBACK"), dlyMix (p.apvts, PID::dlyMix, "MIX"),
+      eqLow (p.apvts, PID::eqLow, "LOW"), eqMid (p.apvts, PID::eqMid, "MID"), eqHigh (p.apvts, PID::eqHigh, "HIGH"),
+      limThresh (p.apvts, PID::limThresh, "THRESH"), limRel (p.apvts, PID::limRel, "RELEASE"),
       tempo (p.apvts, PID::tempo, "TEMPO"), seqLen (p.apvts, PID::seqLen, "LENGTH"), swing (p.apvts, PID::swing, "SWING"),
       gate (p.apvts, PID::gate, "GATE"), transpose (p.apvts, PID::transpose, "TRANSPOSE"),
-      keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
-      patternEditor (p), midiPad (p), scope (p)
+      patternEditor (p), midiPad (p), midiLed(), keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard), scope (p)
 {
     setLookAndFeel (&laf);
     addAndMakeVisible (content);
     content.onPaint = [this] (juce::Graphics& g) { paintContent (g); };
 
     // ---- panels --------------------------------------------------------------------------------
-    secWave.addChild (wave); secOsc.addChild (tune); secOsc.addChild (sub);
-    secFilter.addChild (cutoff); secFilter.addChild (res); secFilter.addChild (filterDisplay, 2.3f);  secMode.addChild (playMode);
-    secEnv.addChild (envmod); secEnv.addChild (decay); secEnv.addChild (accent); secEnv.addChild (slide);
-    secDist.addChild (distModel, 1.5f); secDist.addChild (drive); secDist.addChild (distLowCut); secDist.addChild (distTone); secDist.addChild (distMix);
-    secEq.addChild (eqLow); secEq.addChild (eqMid); secEq.addChild (eqMidHz); secEq.addChild (eqHigh);
-    secChorus.addChild (chRate); secChorus.addChild (chDepth); secChorus.addChild (chMix);
-    secDelay.addChild (dlySync, 1.3f); secDelay.addChild (dlyTime); secDelay.addChild (dlyFb); secDelay.addChild (dlyMix);
-    secReverb.addChild (revSize); secReverb.addChild (revDamp); secReverb.addChild (revMix);
-    secOut.addChild (level); secOut.addChild (limOn, 1.1f); secOut.addChild (limGain); secOut.addChild (limCeil);
+    secOsc.addChild (tune); secOsc.addChild (sub);
+    secFilter.addChild (cutoff); secFilter.addChild (res); secFilter.addChild (filterDisplay, 2.3f);
+    secEnv.addChild (envmod); secEnv.addChild (attack); secEnv.addChild (decay); secEnv.addChild (accent); secEnv.addChild (slide);
+    secDist.addChild (distModel); secDist.addChild (drive); secDist.addChild (distLowCut); secDist.addChild (distTone); secDist.addChild (distMix);
+    distModel.setMaxBoxWidth (190);
+    secMode.addChild (playMode);
+    for (auto* s : { &secOsc, &secFilter, &secEnv }) s->setLedTitle();                       // plain "active" LEDs
+    secDist.setLedTitle ([this] { return parOn (PID::distOn); }, [this] { togglePar (PID::distOn); });
 
-    allSections = { &secOsc, &secFilter, &secEnv, &secDist, &secEq, &secChorus, &secDelay, &secReverb, &secOut, &secLfo, &secArp, &secMode, &secWave, &secKeys, &secSeq };
+    allSections = { &secNav, &secOsc, &secFilter, &secEnv, &secDist, &secMode, &tpFx, &tpEq, &secKeys, &secSeq };
     for (auto* s : allSections) content.addAndMakeVisible (s);
 
-    secLfo.addChild (lfoShape, 1.1f); secLfo.addChild (lfoSync, 1.1f); secLfo.addChild (lfoRate); secLfo.addChild (lfoTarget, 1.2f); secLfo.addChild (lfoDepth);
-    secArp.addChild (arpMode, 1.4f); secArp.addChild (arpRate, 1.1f); secArp.addChild (arpOct);
-    secArp.addChild (arpGate); secArp.addChild (arpAccent, 1.4f); secArp.addChild (arpSlide, 1.4f); secArp.addChild (arpLatch, 1.0f);
+    // left navigation buttons: click one to light up the matching panel
+    for (auto* b : { &navOsc, &navFilter, &navEnv, &navSeq }) secNav.addAndMakeVisible (b);
+    navOsc.setToggleState (true, juce::dontSendNotification);
+    navOsc.onClick    = [this] { flashSection (&secOsc); };
+    navFilter.onClick = [this] { flashSection (&secFilter); };
+    navEnv.onClick    = [this] { flashSection (&secEnv); };
+    navSeq.onClick    = [this] { flashSection (&secSeq); };
 
-    for (auto* l : { &toolsLabel })
-    {
-        l->setJustificationType (juce::Justification::centredLeft);
-        l->setFont (PsyLookAndFeel::mono (11.0f, true));
-        l->setColour (juce::Label::textColourId, psycol::dim);
-        l->setInterceptsMouseClicks (false, false);
-        content.addAndMakeVisible (l);
-    }
+    // reverb | delay tabs (pick the one you see) and eq | limiter tabs (switch each on or off)
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &revPre, &revEL, &revSize, &revMix, &dlySync, &dlyTime, &dlyFb, &dlyMix, &fxFolder, &fxPreset, &fxEdit })
+        tpFx.addAndMakeVisible (c);
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &eqLow, &eqMid, &eqHigh, &limThresh, &limRel })
+        tpEq.addAndMakeVisible (c);
+    tpFx.setGlowOutline (true);  tpEq.setGlowOutline (true);
+    tpFx.setTabs ({ "REVERB", [this] { return fxTab == 0; }, [this] { setFxTab (0); } },
+                  { "DELAY",  [this] { return fxTab == 1; }, [this] { setFxTab (1); } });
+    tpEq.setTabs ({ "EQ",      [this] { return parOn (PID::eqOn); },  [this] { togglePar (PID::eqOn); } },
+                  { "LIMITER", [this] { return parOn (PID::limOn); }, [this] { togglePar (PID::limOn); } });
+    fxFolder.onClick = [this] { showFxPresetMenu(); };
+    fxPreset.onClick = [this] { showFxPresetMenu(); };
+    fxEdit.onClick   = [this] { showFxEditMenu(); };
+    setFxTab (0);
 
-    // ---- sequencer toolbar ---------------------------------------------------------------------
+    // ---- sequencer panel -----------------------------------------------------------------------
     for (juce::Component* c : std::initializer_list<juce::Component*> {
-             &playBtn, &tempo, &seqLen, &swing, &gate, &transpose, &stepBtn, &pianoBtn, &clearBtn,
-             &rndBtn, &rndSound, &rndPattern, &rndBoth, &midiPad, &saveMidiBtn, &midiLed, &patternEditor, &autoBtn, &syncBtn,
-             &rotL, &rotR, &octDn, &octUp, &semiDn, &semiUp, &revBtn, &invBtn, &dblBtn, &halfBtn, &mutBtn, &copyBtn, &pasteBtn, &undoBtn, &keyboard })
+             &seqTab, &patPrev, &patName, &patNext, &heartBtn, &copyBtn, &shuffleBtn, &editBtn, &randBtn,
+             &playBtn, &autoBtn, &syncBtn, &tempo, &seqLen, &swing, &gate, &transpose, &midiPad, &saveMidiBtn, &midiLed, &patternEditor })
         content.addAndMakeVisible (c);
+    seqTab.setToggleState (true, juce::dontSendNotification);
+    seqTab.setInterceptsMouseClicks (false, false);
 
-    // AUTO-PLAY: choosing a preset / pressing RANDOMISE / using a pattern tool starts the audition by itself
+    patPrev.onClick   = [this] { stepPattern (-1); };
+    patNext.onClick   = [this] { stepPattern (+1); };
+    patName.onClick   = [this] { showPatternMenu(); };
+    heartBtn.setClickingTogglesState (false);
+    heartBtn.onClick  = [this] { const int k = favouriteKey(); if (k >= 0) { proc.toggleFavourite (k); updateHeart(); } };
+    copyBtn.onClick   = [this] { showCopyMenu(); };
+    shuffleBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Mutate); patternName = "Mutated pattern"; patName.setButtonText (patternName); patternIndex = -1; updateHeart(); };
+    editBtn.onClick   = [this] { showEditMenu(); };
+    randBtn.onClick   = [this] { showRandomMenu(); };
+
+    // AUTO-PLAY: choosing a preset / pressing RANDOM / using a pattern tool starts the audition by itself
     autoBtn.setClickingTogglesState (true);
     autoBtn.setToggleState (proc.autoAudition.load(), juce::dontSendNotification);
     autoBtn.onClick = [this] { proc.setAutoAudition (autoBtn.getToggleState()); };
 
     // HOST BPM: on = follow the project tempo (Ableton), off = the TEMPO slider sets the speed
     syncBtn.setClickingTogglesState (true);
-    syncBtn.setTooltip ("ON: the pattern follows your DAW's tempo. OFF: the TEMPO slider sets the speed.");
     syncAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, PID::tempoSync, syncBtn);
-
-    rotL.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateLeft); };
-    rotR.onClick   = [this] { tool (PsychedelicProcessor::PatternTool::RotateRight); };
-    octDn.onClick  = [this] { tool (PsychedelicProcessor::PatternTool::OctaveDown); };
-    octUp.onClick  = [this] { tool (PsychedelicProcessor::PatternTool::OctaveUp); };
-    semiDn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::SemiDown); };
-    semiUp.onClick = [this] { tool (PsychedelicProcessor::PatternTool::SemiUp); };
-    revBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Reverse); };
-    invBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Invert); };
-    dblBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Double); };
-    halfBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Halve); };
-    mutBtn.onClick = [this] { tool (PsychedelicProcessor::PatternTool::Mutate); };
-    copyBtn.onClick  = [this] { proc.copyPattern(); };
-    pasteBtn.onClick = [this] { proc.pastePattern(); audition(); };
-    undoBtn.onClick  = [this] { proc.undoPattern(); };
-
-    // on-screen test keys: click low on a key for an accent (velocity >= 110)
-    keyboard.setAvailableRange (24, 84);
-    keyboard.setLowestVisibleKey (24);
-    keyboard.setScrollButtonsVisible (false);
-    keyboard.setVelocity (0.85f, true);
-    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, psycol::silverHi);
-    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, psycol::panelDeep);
-    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, psycol::blue.withAlpha (0.7f));
-    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, psycol::blue.withAlpha (0.25f));
-    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, psycol::silverEdge);
-    keyboard.setColour (juce::MidiKeyboardComponent::textLabelColourId, psycol::ink);
-    keyboard.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::black.withAlpha (0.4f));
-    setWantsKeyboardFocus (true);
 
     // PLAY PATTERN = the only way to start the internal sequencer (Ableton's play button does NOT)
     playBtn.setClickingTogglesState (true);
@@ -109,32 +111,6 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     {
         proc.previewOn.store (playBtn.getToggleState());
         playBtn.setButtonText (playBtn.getToggleState() ? "STOP" : "PLAY PATTERN");
-    };
-
-    stepBtn.setClickingTogglesState (true);  pianoBtn.setClickingTogglesState (true);
-    stepBtn.setRadioGroupId (1);             pianoBtn.setRadioGroupId (1);
-    stepBtn.setToggleState (true, juce::dontSendNotification);
-    stepBtn.onClick  = [this] { patternEditor.setView (PatternEditor::View::Step); };
-    pianoBtn.onClick = [this] { patternEditor.setView (PatternEditor::View::Piano); };
-    clearBtn.onClick = [this] { proc.pushUndo(); proc.pattern.clear(); };
-
-    // RANDOMISE with three modes
-    for (auto* b : { &rndSound, &rndPattern, &rndBoth })
-    {
-        b->setClickingTogglesState (true);
-        b->setRadioGroupId (2);
-    }
-    rndBoth.setToggleState (true, juce::dontSendNotification);
-    rndBtn.onClick = [this]
-    {
-        const auto mode = rndSound.getToggleState()   ? psy::RandomMode::Sound
-                        : rndPattern.getToggleState() ? psy::RandomMode::Pattern
-                                                      : psy::RandomMode::Both;
-        proc.randomise (mode);
-        audition();
-        presetBtn.setButtonText ("RANDOM " + juce::String (mode == psy::RandomMode::Sound ? "SOUND"
-                                                         : mode == psy::RandomMode::Pattern ? "PATTERN" : "SOUND + PATTERN"));
-        currentPreset = -1;
     };
 
     saveMidiBtn.onClick = [this]
@@ -152,7 +128,29 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
                               });
     };
 
-    // ---- header ------------------------------------------------------------------------------
+    // ---- on-screen test keyboard ---------------------------------------------------------------
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &keysBtn, &octUpBtn, &octDnBtn, &octLabel, &keyboard })
+        content.addAndMakeVisible (c);
+    keysBtn.setInterceptsMouseClicks (false, false);
+    octUpBtn.onClick = [this] { shiftKeys (+12); };
+    octDnBtn.onClick = [this] { shiftKeys (-12); };
+    octLabel.setJustificationType (juce::Justification::centred);
+    octLabel.setFont (PsyLookAndFeel::mono (13.0f, true));
+    octLabel.setColour (juce::Label::textColourId, psycol::text);
+    keyboard.setAvailableRange (12, 108);
+    keyboard.setScrollButtonsVisible (false);
+    keyboard.setVelocity (0.85f, true);                           // click low on a key for an accent (velocity >= 110)
+    keyboard.setColour (juce::MidiKeyboardComponent::whiteNoteColourId, juce::Colour (0xfff2f4f8));
+    keyboard.setColour (juce::MidiKeyboardComponent::blackNoteColourId, juce::Colour (0xff07090f));
+    keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, psycol::blue.withAlpha (0.7f));
+    keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, psycol::blue.withAlpha (0.25f));
+    keyboard.setColour (juce::MidiKeyboardComponent::keySeparatorLineColourId, psycol::silverEdge);
+    keyboard.setColour (juce::MidiKeyboardComponent::textLabelColourId, psycol::ink);
+    keyboard.setColour (juce::MidiKeyboardComponent::shadowColourId, juce::Colours::black.withAlpha (0.4f));
+    shiftKeys (0);
+    setWantsKeyboardFocus (true);
+
+    // ---- header --------------------------------------------------------------------------------
     for (juce::Component* c : std::initializer_list<juce::Component*> { &logo, &scope, &presetBtn, &prevBtn, &nextBtn, &saveBtn, &settingsBtn, &abA, &abB })
         content.addAndMakeVisible (c);
     for (auto* b : { &abA, &abB }) { b->setClickingTogglesState (true); b->setRadioGroupId (7); }
@@ -171,6 +169,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
     applyTips();
     applyGuiScale();
     startTimerHz (30);
+    updateHeart();
     if (! proc.welcomeSeen.load())                                  // first time ever: show the quick-start card once
     {
         proc.markWelcomeSeen();
@@ -178,6 +177,7 @@ PsychedelicEditor::PsychedelicEditor (PsychedelicProcessor& p)
         juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->showQuickStart(); });
     }
 }
+
 
 PsychedelicEditor::~PsychedelicEditor()
 {
@@ -214,6 +214,7 @@ void PsychedelicEditor::resized()
     layoutContent();
 }
 
+
 // ---------------------------------------------------------------------------------------------------
 // Presets: 6 factory folders (20 each) + USER folder
 // ---------------------------------------------------------------------------------------------------
@@ -249,6 +250,10 @@ void PsychedelicEditor::loadPresetByIndex (int idx)
     }
     currentPreset = idx;
     presetBtn.setButtonText (label.toUpperCase());
+    if (idx < nf) { patternName = Presets::factory (idx).name; patternIndex = Presets::factory (idx).pattern; }
+    else          { patternName = userFiles[idx - nf].getFileNameWithoutExtension(); patternIndex = -1; }
+    patName.setButtonText (patternName);
+    updateHeart();
     audition();
 }
 
@@ -331,61 +336,62 @@ void PsychedelicEditor::saveUserPresetDialog()
 }
 
 
+
 void PsychedelicEditor::applyTips()
 {
     // plain-English hover hints (shown after resting the mouse on a control for half a second)
-    wave.setTip ("Oscillator shape. Saw is bright and buzzy (classic acid). Square is hollow and woody.");
     tune.setTip ("Fine tune the whole sound up or down in semitones.");
     sub.setTip ("Adds a deep note one octave below for extra weight.");
     cutoff.setTip ("How open the filter is. Low = dark and muffled, high = bright. This is the main acid knob.");
     res.setTip ("Resonance: the squelchy whistle at the filter cutoff. Turn it up for the classic 303 'wow'.");
     envmod.setTip ("How far each note sweeps the filter open. More = more squelch on every note.");
+    attack.setTip ("How fast each note fades in. Tiny = snappy and punchy (a real 303 is about 3 ms). Longer = softer, swelling notes.");
     decay.setTip ("How quickly the filter closes again after each note. Short = tight and plucky, long = open and sweeping.");
     accent.setTip ("How hard accented notes hit (louder, brighter, snappier). Accents are the starred steps in your pattern.");
     slide.setTip ("Glide time between notes that are linked with a slide. 303s use about 60 ms.");
-    distModel.setTip ("Pick the distortion flavour. Soft ones add warmth, harder ones add grit and bite.");
+    distModel.setTip ("Pick the distortion flavour. Soft ones add warmth, harder ones add grit and bite. Click the light next to DISTORTION to switch it off.");
     drive.setTip ("How hard the sound is pushed into the distortion.");
+    distLowCut.setTip ("Trims the bass before the distortion so the overdrive bites and stays tight. Far left = off.");
     distTone.setTip ("Darkens or brightens the distortion. Turn down if it sounds harsh.");
     distMix.setTip ("Blend between the clean sound and the distorted sound.");
-    eqLow.setTip ("Boost or cut the low end.");     eqMid.setTip ("Boost or cut the middle range chosen by MID HZ.");
-    eqMidHz.setTip ("Which middle frequency the MID knob affects.");  eqHigh.setTip ("Boost or cut the top end.");
-    chRate.setTip ("Chorus speed.");  chDepth.setTip ("Chorus depth.");  chMix.setTip ("How much chorus you hear. Zero = off.");
-    lfoShape.setTip ("The shape of the slow wobble (LFO).");  lfoSync.setTip ("Free = speed set by RATE. Other settings lock the wobble to your DAW's tempo.");
-    lfoRate.setTip ("How fast the wobble moves (when SYNC is Free).");  lfoTarget.setTip ("What the wobble moves: filter cutoff, resonance or pitch.");
-    lfoDepth.setTip ("How strongly the wobble affects its target. Zero = off.");
-    playMode.setTip ("PLAY MODE. EXT: keys and MIDI clips play notes normally. SEQ: hold a key to play the pattern at that pitch (C2 = as written). ARP: hold a chord and it is arpeggiated. Click EXT, SEQ or ARP.");
-    distLowCut.setTip ("Trims the bass before the distortion so the overdrive bites and stays tight. Zero (far left) = off.");
-    arpMode.setTip ("Order the arpeggiator plays the held notes in.");  arpRate.setTip ("Speed of the arpeggiator.");
-    arpOct.setTip ("How many octaves the arpeggio climbs.");  arpGate.setTip ("How long each arp note is held.");
-    arpAccent.setTip ("When the arpeggiator adds accents.");  arpSlide.setTip ("When the arpeggiator slides between notes.");
-    arpLatch.setTip ("Keeps the arpeggio playing after you let go of the keys.");
-    dlySync.setTip ("Free = use TIME. Other settings lock the echoes to your DAW's tempo.");  dlyTime.setTip ("Echo time (when SYNC is Free).");
-    dlyFb.setTip ("How many times the echo repeats.");  dlyMix.setTip ("How much echo you hear. Zero = off.");
-    revSize.setTip ("Size of the reverb room.");  revDamp.setTip ("Higher = darker, softer reverb tail.");  revMix.setTip ("How much reverb you hear. Zero = off.");
-    level.setTip ("Overall volume of the plugin.");
-    limOn.setTip ("Safety limiter. Keeps loud sounds from clipping. Leave on unless you have a reason.");
-    limGain.setTip ("Pushes the sound louder into the limiter for a thicker, punchier level.");  limCeil.setTip ("The loudest level the plugin will output.");
+    revPre.setTip ("Gap between the dry sound and the start of the reverb. A little predelay keeps the hits clear.");
+    revEL.setTip ("Balance between the early echoes (left, a small room) and the long smooth tail (right, a big hall).");
+    revSize.setTip ("How long the reverb rings out. More = a longer tail.");
+    revMix.setTip ("How much reverb you hear. Zero = off.");
+    dlySync.setTip ("Free = use TIME. Other settings lock the echoes to your DAW's tempo.");
+    dlyTime.setTip ("Echo time (when SYNC is Free).");
+    dlyFb.setTip ("How many times the echo repeats.");
+    dlyMix.setTip ("How much echo you hear. Zero = off.");
+    eqLow.setTip ("Boost or cut the low end.");  eqMid.setTip ("Boost or cut the middle range.");  eqHigh.setTip ("Boost or cut the top end.");
+    limThresh.setTip ("Limiter threshold. Lower = the sound is pushed harder into the limiter: louder, thicker, more squashed.");
+    limRel.setTip ("How quickly the limiter lets go after a loud hit. Short = punchy and lively, long = smooth and glued.");
+    playMode.setTip ("EXT: keys and MIDI play notes normally. SEQ: hold a key and the pattern plays at that pitch. ARP: held notes are arpeggiated (arp options are in SETTINGS > More sound settings).");
     tempo.setTip ("Pattern speed. Only used when HOST BPM is off.");
     seqLen.setTip ("How many steps the pattern has before it loops (1 to 16).");
     swing.setTip ("Pushes every second step late for a shuffled, groovy feel.");
     gate.setTip ("How long each note rings before it is cut.");
     transpose.setTip ("Move the whole pattern up or down in semitones.");
+    syncBtn.setTooltip ("ON: the pattern follows your DAW's tempo. OFF: the TEMPO slider sets the speed.");
     playBtn.setTooltip ("Hear the pattern inside the plugin. Press again (or the space bar) to stop. Your DAW's play button does not start this.");
-    autoBtn.setTooltip ("ON: the pattern starts playing by itself whenever you pick a preset or press RANDOMISE.");
-    stepBtn.setTooltip ("Edit the pattern as 16 steps: click to set notes, accents and slides.");
-    pianoBtn.setTooltip ("Edit the pattern on a piano-roll grid.");
-    clearBtn.setTooltip ("Empty the pattern (UNDO brings it back).");
-    rndBtn.setTooltip ("Make something new. Use SOUND, PATTERN or BOTH to choose what changes.");
-    rndSound.setTooltip ("RANDOMISE changes the sound only.");  rndPattern.setTooltip ("RANDOMISE changes the pattern only.");  rndBoth.setTooltip ("RANDOMISE changes the sound and the pattern.");
+    autoBtn.setTooltip ("ON: the pattern starts playing by itself whenever you pick a preset or press RANDOM.");
+    patName.setTooltip ("Pick any of the 120 factory patterns. This changes the notes only, not the sound.");
+    patPrev.setTooltip ("Previous pattern.");  patNext.setTooltip ("Next pattern.");
+    heartBtn.setTooltip ("Mark this pattern as a favourite. Favourites are listed at the top of the pattern menu.");
+    copyBtn.setTooltip ("Copy, paste, undo or clear the pattern.");
+    shuffleBtn.setTooltip ("Make small random changes to the pattern.");
+    editBtn.setTooltip ("Pattern tools: switch between step and piano views, rotate, octave shift, reverse, invert, double or halve.");
+    randBtn.setTooltip ("Make something new: pick sound + pattern, sound only or pattern only.");
     midiPad.setTooltip ("Drag this onto a MIDI track in your DAW to drop the pattern in as a MIDI clip.");
     saveMidiBtn.setTooltip ("Save the pattern as a .mid file you can import anywhere.");
-    undoBtn.setTooltip ("Undo the last pattern change.");  copyBtn.setTooltip ("Copy the pattern.");  pasteBtn.setTooltip ("Paste a copied pattern.");
-    mutBtn.setTooltip ("Make small random changes to the pattern.");  revBtn.setTooltip ("Play the pattern backwards.");  invBtn.setTooltip ("Flip the melody upside down.");
-    dblBtn.setTooltip ("Double the pattern length by repeating it.");  halfBtn.setTooltip ("Halve the pattern length.");
+    octUpBtn.setTooltip ("Show the keys one octave higher.");  octDnBtn.setTooltip ("Show the keys one octave lower.");
+    fxFolder.setTooltip ("Browse the effect presets.");  fxPreset.setTooltip ("Choose an effect preset for the tab you are looking at.");
+    fxEdit.setTooltip ("Reset the effect, or (reverb) pick a darker or brighter tail.");
+    navOsc.setTooltip ("Light up the oscillator panel.");  navFilter.setTooltip ("Light up the filter panel.");
+    navEnv.setTooltip ("Light up the envelope panel.");    navSeq.setTooltip ("Light up the sequencer panel.");
     presetBtn.setTooltip ("Choose from 120 factory sounds and your saved sounds.");
     prevBtn.setTooltip ("Previous preset.");  nextBtn.setTooltip ("Next preset.");
     saveBtn.setTooltip ("Save your current sound as a preset of your own.");
-    settingsBtn.setTooltip ("Window size, auto-play and the quick-start guide.");
+    settingsBtn.setTooltip ("Window size, auto-play, more sound settings (waveform, arpeggiator, LFO, chorus, output) and the quick-start guide.");
     abA.setTooltip ("Sound A. Switch between A and B to compare two versions of a sound.");
     abB.setTooltip ("Sound B. Switch between A and B to compare two versions of a sound.");
 }
@@ -394,11 +400,11 @@ void PsychedelicEditor::showQuickStart()
 {
     juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::NoIcon, "Welcome to Psychedelic",
         "1.  Pick a sound with the SELECT PRESET button (or the < > arrows). The pattern starts playing by itself.\n\n"
-        "2.  Turn the CUTOFF and RESO knobs while it plays. That is the acid sound.\n\n"
-        "3.  Click the steps in the pattern to change notes. A star is an accent, a tilde is a slide. RANDOMISE makes new ideas.\n\n"
+        "2.  Turn the CUTOFF and RESO knobs while it plays. That is the acid sound. The blue ring shows where each knob is set.\n\n"
+        "3.  Click the steps in the pattern to change notes. RANDOM and the shuffle button make new ideas, EDIT has pattern tools.\n\n"
         "4.  Happy with it? Drag the DRAG MIDI pad onto a MIDI track in your DAW.\n\n"
-        "5.  To play the pattern from a MIDI keyboard, turn the PLAY MODE dial to SEQ and hold a key. EXT plays notes normally, ARP arpeggiates.\n\n"
-        "Rest your mouse on any control for a hint. You can reopen this guide any time from SETTINGS.");
+        "5.  To play the pattern from a MIDI keyboard, turn the big dial to SEQ and hold a key. EXT plays notes normally, ARP arpeggiates.\n\n"
+        "Rest your mouse on any control for a hint. SETTINGS has window size, more sound settings and this guide.");
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -411,6 +417,7 @@ void PsychedelicEditor::showSettingsMenu()
     for (int pct : { 100, 75, 50, 25 })
         m.addItem (pct, juce::String (pct) + "%", true, scalePct == pct);
     m.addSeparator();
+    m.addItem (5001, "More sound settings (waveform, arpeggiator, LFO, chorus, output)...");
     m.addItem (3001, "Auto-play pattern when choosing a preset / randomising", true, proc.autoAudition.load());
     m.addItem (2001, "Open user preset folder...");
     m.addItem (4001, "Quick-start guide...");
@@ -420,7 +427,12 @@ void PsychedelicEditor::showSettingsMenu()
                      [safe] (int result)
                      {
                          if (safe.getComponent() == nullptr || result <= 0) return;
-                         if (result == 3001)
+                         if (result == 5001)
+                         {
+                             juce::CallOutBox::launchAsynchronously (std::make_unique<ExtraPanel> (safe->proc.apvts),
+                                                                     safe->getLocalArea (nullptr, safe->settingsBtn.getScreenBounds()), safe.getComponent());
+                         }
+                         else if (result == 3001)
                          {
                              safe->proc.setAutoAudition (! safe->proc.autoAudition.load());
                              safe->autoBtn.setToggleState (safe->proc.autoAudition.load(), juce::dontSendNotification);
@@ -438,6 +450,211 @@ void PsychedelicEditor::showSettingsMenu()
                              safe->applyGuiScale();
                          }
                      });
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Pattern bar: pattern browser, favourites, copy / edit / random menus
+// ---------------------------------------------------------------------------------------------------
+int PsychedelicEditor::favouriteKey() const { return patternIndex; }
+
+void PsychedelicEditor::updateHeart()
+{
+    heartBtn.setEnabled (patternIndex >= 0);
+    heartBtn.setToggleState (patternIndex >= 0 && proc.isFavourite (patternIndex), juce::dontSendNotification);
+    heartBtn.repaint();
+}
+
+void PsychedelicEditor::loadPatternByIndex (int index)
+{
+    if (index < 0 || index >= Presets::numFactory()) return;
+    proc.loadFactoryPattern (index);
+    patternIndex = Presets::factory (index).pattern;
+    patternName = Presets::factory (index).name;
+    patName.setButtonText (patternName);
+    updateHeart();
+    audition();
+}
+
+void PsychedelicEditor::stepPattern (int delta)
+{
+    const int n = Presets::numFactory();
+    const int cur = patternIndex >= 0 ? patternIndex : (currentPreset >= 0 && currentPreset < n ? currentPreset : 0);
+    loadPatternByIndex ((cur + delta + n) % n);
+}
+
+void PsychedelicEditor::showPatternMenu()
+{
+    juce::PopupMenu menu;
+    const auto& favs = proc.getFavourites();
+    if (! favs.empty())
+    {
+        juce::PopupMenu f;
+        for (int v : favs) if (v >= 0 && v < Presets::numFactory()) f.addItem (1001 + v, Presets::factory (v).name, true, v == patternIndex);
+        menu.addSubMenu ("Favourites", f);
+        menu.addSeparator();
+    }
+    const int per = Presets::perCategory();
+    for (int c = 0; c < Presets::numCategories(); ++c)
+    {
+        juce::PopupMenu folder;
+        for (int k = 0; k < per; ++k)
+            folder.addItem (c * per + k + 1, Presets::factory (c * per + k).name, true, c * per + k == patternIndex);
+        menu.addSubMenu (Presets::categoryName (c), folder);
+    }
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (patName).withMinimumWidth (patName.getWidth()),
+                        [safe] (int r) { if (safe.getComponent() == nullptr || r <= 0) return; safe->loadPatternByIndex (r >= 1001 ? r - 1001 : r - 1); });
+}
+
+void PsychedelicEditor::showCopyMenu()
+{
+    juce::PopupMenu m;
+    m.addItem (1, "Copy pattern");
+    m.addItem (2, "Paste pattern", proc.canPaste());
+    m.addItem (3, "Undo last change", proc.canUndo());
+    m.addSeparator();
+    m.addItem (4, "Clear pattern");
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (copyBtn), [safe] (int r)
+    {
+        if (safe.getComponent() == nullptr || r <= 0) return;
+        auto& p = safe->proc;
+        if (r == 1) p.copyPattern();
+        else if (r == 2) { p.pastePattern(); safe->audition(); }
+        else if (r == 3) p.undoPattern();
+        else if (r == 4) { p.pushUndo(); p.pattern.clear(); }
+    });
+}
+
+void PsychedelicEditor::showEditMenu()
+{
+    using T = PsychedelicProcessor::PatternTool;
+    juce::PopupMenu m;
+    m.addSectionHeader ("VIEW");
+    m.addItem (101, "Step grid", true, ! pianoView);
+    m.addItem (102, "Piano roll", true, pianoView);
+    m.addSectionHeader ("PATTERN TOOLS");
+    m.addItem (1, "Rotate left");   m.addItem (2, "Rotate right");
+    m.addItem (3, "Octave down");   m.addItem (4, "Octave up");
+    m.addItem (5, "Down 1 semitone"); m.addItem (6, "Up 1 semitone");
+    m.addItem (7, "Reverse");       m.addItem (8, "Invert");
+    m.addItem (9, "Double length (x2)"); m.addItem (10, "Halve length (/2)");
+    m.addItem (11, "Mutate");
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (editBtn), [safe] (int r)
+    {
+        if (safe.getComponent() == nullptr || r <= 0) return;
+        if (r == 101 || r == 102)
+        {
+            safe->pianoView = (r == 102);
+            safe->patternEditor.setView (safe->pianoView ? PatternEditor::View::Piano : PatternEditor::View::Step);
+            return;
+        }
+        static const T tools[] = { T::RotateLeft, T::RotateRight, T::OctaveDown, T::OctaveUp, T::SemiDown, T::SemiUp, T::Reverse, T::Invert, T::Double, T::Halve, T::Mutate };
+        safe->tool (tools[juce::jlimit (1, 11, r) - 1]);
+    });
+}
+
+void PsychedelicEditor::showRandomMenu()
+{
+    juce::PopupMenu m;
+    m.addItem (1, "Sound + pattern");
+    m.addItem (2, "Sound only");
+    m.addItem (3, "Pattern only");
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (randBtn), [safe] (int r)
+    {
+        if (safe.getComponent() == nullptr || r <= 0) return;
+        safe->doRandomise (r == 1 ? psy::RandomMode::Both : (r == 2 ? psy::RandomMode::Sound : psy::RandomMode::Pattern));
+    });
+}
+
+void PsychedelicEditor::doRandomise (psy::RandomMode mode)
+{
+    proc.randomise (mode);
+    audition();
+    const char* what = mode == psy::RandomMode::Sound ? "SOUND" : (mode == psy::RandomMode::Pattern ? "PATTERN" : "SOUND + PATTERN");
+    presetBtn.setButtonText (juce::String ("RANDOM ") + what);
+    if (mode != psy::RandomMode::Sound) { patternName = "Random pattern"; patternIndex = -1; patName.setButtonText (patternName); updateHeart(); }
+    currentPreset = -1;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Effect panels
+// ---------------------------------------------------------------------------------------------------
+void PsychedelicEditor::togglePar (const char* id)
+{
+    if (auto* p = proc.apvts.getParameter (id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->getValue() > 0.5f ? 0.0f : 1.0f);
+        p->endChangeGesture();
+    }
+}
+
+void PsychedelicEditor::setFxTab (int tab)
+{
+    fxTab = juce::jlimit (0, 1, tab);
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &revPre, &revEL, &revSize, &revMix }) c->setVisible (fxTab == 0);
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &dlySync, &dlyTime, &dlyFb, &dlyMix }) c->setVisible (fxTab == 1);
+    fxPreset.setButtonText (fxName[fxTab]);
+    tpFx.repaint();
+}
+
+void PsychedelicEditor::applyFxPreset (int tab, int i)
+{
+    if (tab == 0)
+    {
+        const auto& r = kReverbPresets[juce::jlimit (0, (int) (sizeof (kReverbPresets) / sizeof (kReverbPresets[0])) - 1, i)];
+        proc.setParam (PID::revPre, r.pre); proc.setParam (PID::revEL, r.el); proc.setParam (PID::revSize, r.size);
+        proc.setParam (PID::revDamp, r.damp); proc.setParam (PID::revMix, r.mix);
+        fxName[0] = r.name;
+    }
+    else
+    {
+        const auto& d = kDelayPresets[juce::jlimit (0, (int) (sizeof (kDelayPresets) / sizeof (kDelayPresets[0])) - 1, i)];
+        proc.setParam (PID::dlySync, (float) d.sync); proc.setParam (PID::dlyTime, d.time);
+        proc.setParam (PID::dlyFb, d.fb); proc.setParam (PID::dlyMix, d.mix);
+        fxName[1] = d.name;
+    }
+    setFxTab (fxTab);
+}
+
+void PsychedelicEditor::showFxPresetMenu()
+{
+    juce::PopupMenu m;
+    const int tab = fxTab;
+    if (tab == 0) for (int i = 0; i < (int) (sizeof (kReverbPresets) / sizeof (kReverbPresets[0])); ++i) m.addItem (i + 1, kReverbPresets[i].name, true, fxName[0] == kReverbPresets[i].name);
+    else          for (int i = 0; i < (int) (sizeof (kDelayPresets)  / sizeof (kDelayPresets[0]));  ++i) m.addItem (i + 1, kDelayPresets[i].name,  true, fxName[1] == kDelayPresets[i].name);
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (fxPreset).withMinimumWidth (fxPreset.getWidth()),
+                     [safe, tab] (int r) { if (safe.getComponent() != nullptr && r > 0) safe->applyFxPreset (tab, r - 1); });
+}
+
+void PsychedelicEditor::showFxEditMenu()
+{
+    juce::PopupMenu m;
+    m.addItem (1, fxTab == 0 ? "Reset reverb to Init" : "Reset delay to Init");
+    if (fxTab == 0)
+    {
+        m.addSeparator();
+        m.addSectionHeader ("TAIL TONE");
+        m.addItem (2, "Bright tail");  m.addItem (3, "Medium tail");  m.addItem (4, "Dark tail");
+    }
+    juce::Component::SafePointer<PsychedelicEditor> safe (this);
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (fxEdit), [safe] (int r)
+    {
+        if (safe.getComponent() == nullptr || r <= 0) return;
+        if (r == 1) safe->applyFxPreset (safe->fxTab, 0);
+        else safe->proc.setParam (PID::revDamp, r == 2 ? 0.2f : (r == 3 ? 0.5f : 0.85f));
+    });
+}
+
+void PsychedelicEditor::shiftKeys (int semis)
+{
+    keyLow = juce::jlimit (12, 60, keyLow + semis);
+    keyboard.setLowestVisibleKey (keyLow);
+    octLabel.setText (juce::MidiMessage::getMidiNoteName (keyLow, true, true, 3), juce::dontSendNotification);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -480,10 +697,26 @@ void PsychedelicEditor::timerCallback()
         playBtn.setToggleState (previewing, juce::dontSendNotification);
         playBtn.setButtonText (previewing ? "STOP" : "PLAY PATTERN");
     }
-    undoBtn.setEnabled (proc.canUndo());
-    pasteBtn.setEnabled (proc.canPaste());
+
+    // switches that can also change from a preset / automation: keep the lights and the dimming right
+    const bool eq = parOn (PID::eqOn), lim = parOn (PID::limOn), dist = parOn (PID::distOn);
+    if (eq != lastEq || lim != lastLim || dist != lastDist)
+    {
+        lastEq = eq; lastLim = lim; lastDist = dist;
+        tpEq.repaint(); secDist.repaint();
+        for (auto* k : { &eqLow, &eqMid, &eqHigh }) k->setAlpha (eq ? 1.0f : 0.45f);
+        for (auto* k : { &limThresh, &limRel })      k->setAlpha (lim ? 1.0f : 0.45f);
+    }
+
+    if (flashLevel > 0.0f)                                        // the nav buttons make a panel glow briefly
+    {
+        flashLevel = std::max (0.0f, flashLevel - 0.045f);
+        if (flashSec != nullptr) flashSec->setFlash (flashLevel);
+        if (flashLevel <= 0.0f) flashSec = nullptr;
+    }
     content.repaint (titleArea);
 }
+
 
 void PsychedelicEditor::paintContent (juce::Graphics& g)
 {
@@ -531,27 +764,19 @@ void PsychedelicEditor::paintContent (juce::Graphics& g)
     g.drawText ("ACID LINE SYNTHESIZER", titleArea.withTrimmedTop (titleArea.getHeight() - 14).toFloat(), juce::Justification::centredLeft);
 }
 
-void PsychedelicEditor::layoutRow (juce::Rectangle<int> row, std::initializer_list<std::pair<Section*, float>> parts)
-{
-    float total = 0.0f;
-    for (auto& p : parts) total += p.second;
-    const int gap = 3;
-    const float unit = (float) (row.getWidth() - gap * ((int) parts.size() - 1)) / total;
-    float x = (float) row.getX();
-    for (auto& p : parts)
-    {
-        const int w = juce::roundToInt (unit * p.second);
-        p.first->setBounds ((int) x, row.getY(), w, row.getHeight());
-        x += unit * p.second + (float) gap;
-    }
-}
 
 void PsychedelicEditor::layoutContent()
 {
-    auto r = content.getLocalBounds().reduced (14, 12);
+    // The reference picture is 1536 x 1024; D() converts its coordinates to this 1440 x 1000 canvas.
+    auto D = [] (float x1, float y1, float x2, float y2)
+    {
+        const float fx = (float) kBaseW / 1536.0f, fy = (float) kBaseH / 1024.0f;
+        return juce::Rectangle<int> (juce::roundToInt (x1 * fx), juce::roundToInt (y1 * fy), juce::roundToInt ((x2 - x1) * fx), juce::roundToInt ((y2 - y1) * fy));
+    };
 
     // ---- header: logo | title | preset bar | scope -------------------------------------------------
-    auto h = r.removeFromTop (74);
+    auto r = content.getLocalBounds().reduced (14, 4);
+    auto h = r.removeFromTop (70);
     logo.setBounds (h.removeFromLeft (74).reduced (2));
     h.removeFromLeft (8);
     titleArea = h.removeFromLeft (360);
@@ -565,82 +790,102 @@ void PsychedelicEditor::layoutContent()
     abA.setBounds (bar.removeFromRight (30));         bar.removeFromRight (8);
     nextBtn.setBounds (bar.removeFromRight (32));     bar.removeFromRight (4);
     presetBtn.setBounds (bar);
-    r.removeFromTop (8);
 
-    // ---- rows of panels (same arrangement as the reference design) -------------------------------------
-    const int gap = 4;
-    auto row1 = r.removeFromTop (140);  r.removeFromTop (gap);
-    auto lower = r.removeFromTop (136 + gap + 118);  r.removeFromTop (gap);       // PLAY MODE dial spans the next two rows
-    auto keysRow = r.removeFromBottom (108);  r.removeFromBottom (gap);
-    auto modeCol = lower.removeFromLeft (186);  lower.removeFromLeft (3);
-    auto row2 = lower.removeFromTop (136);  lower.removeFromTop (gap);
-    auto row3 = lower;
-    layoutRow (row1, { { &secWave, 1.0f }, { &secOsc, 2.5f }, { &secFilter, 5.3f }, { &secEnv, 4.4f }, { &secDist, 6.0f } });
-    secMode.setBounds (modeCol);
-    layoutRow (row2, { { &secEq, 4.0f }, { &secChorus, 3.0f }, { &secDelay, 4.6f }, { &secReverb, 3.0f } });
-    layoutRow (row3, { { &secLfo, 5.4f }, { &secOut, 4.1f }, { &secArp, 8.3f } });
-    secKeys.setBounds (keysRow);
+    // ---- panels ------------------------------------------------------------------------------------
+    secNav.setBounds    (D (6, 82, 134, 240));
+    secOsc.setBounds    (D (140, 82, 396, 240));
+    secFilter.setBounds (D (402, 82, 794, 240));
+    secEnv.setBounds    (D (800, 82, 1532, 240));
+    secMode.setBounds   (D (4, 250, 282, 490));
+    tpFx.setBounds      (D (290, 250, 738, 490));
+    tpEq.setBounds      (D (746, 250, 1178, 490));
+    secDist.setBounds   (D (1186, 250, 1532, 490));
+    secSeq.setBounds    (D (6, 497, 1530, 860));
+    secKeys.setBounds   (D (4, 880, 1532, 1006));
 
-    // ---- sequencer panel: toolbar, sliders, pattern editor, pattern tools --------------------------------
-    secSeq.setBounds (r);
-    auto inner = r.withTrimmedTop (26).reduced (10, 4);
-
-    struct Slot { juce::Component* c; float w; };
-    auto placeRow = [] (juce::Rectangle<int> area, std::initializer_list<Slot> slots, int h = 28)
+    // navigation buttons
     {
-        float total = 0.0f;
-        for (auto& s : slots) total += s.w;
-        const float unit = (float) area.getWidth() / total;
-        float x = (float) area.getX();
+        auto n = secNav.getLocalBounds().reduced (8, 8);
+        const int bh = (n.getHeight() - 3 * 5) / 4;
+        for (auto* b : { &navOsc, &navFilter, &navEnv, &navSeq }) { b->setBounds (n.removeFromTop (bh)); n.removeFromTop (5); }
+    }
+    playMode.setBounds (secMode.getLocalBounds().reduced (6, 4));
+
+    // distortion: model drop-down on top, four knobs underneath
+    {
+        auto a = secDist.getLocalBounds().withTrimmedTop (30).reduced (8, 2);
+        distModel.setBounds (a.removeFromTop (52));
+        a.removeFromTop (4);
+        const int w = a.getWidth() / 4;
+        for (auto* k : { &drive, &distLowCut, &distTone, &distMix }) k->setBounds (a.removeFromLeft (w));
+    }
+
+    // reverb | delay: preset row, then four knobs
+    {
+        auto a = tpFx.contentArea();
+        auto row = a.removeFromTop (34).reduced (2, 0);
+        fxFolder.setBounds (row.removeFromLeft (46).withSizeKeepingCentre (46, 30));  row.removeFromLeft (8);
+        fxEdit.setBounds (row.removeFromRight (86).withSizeKeepingCentre (86, 30));    row.removeFromRight (8);
+        fxPreset.setBounds (row.withSizeKeepingCentre (row.getWidth(), 30));
+        a.removeFromTop (6);
+        const int w = a.getWidth() / 4;
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &revPre, &revEL, &revSize, &revMix }) c->setBounds (a.withWidth (w).withX (a.getX() + w * (int) (c == &revEL ? 1 : c == &revSize ? 2 : c == &revMix ? 3 : 0)));
+        for (juce::Component* c : std::initializer_list<juce::Component*> { &dlySync, &dlyTime, &dlyFb, &dlyMix }) c->setBounds (a.withWidth (w).withX (a.getX() + w * (int) (c == &dlyTime ? 1 : c == &dlyFb ? 2 : c == &dlyMix ? 3 : 0)));
+    }
+
+    // eq | limiter: three eq knobs, a divider, two limiter knobs (both groups always visible)
+    {
+        auto a = tpEq.getLocalBounds().withTrimmedTop (46).withTrimmedBottom (6).reduced (10, 0);
+        const int w = a.getWidth() / 5;
+        eqLow.setBounds (a.getX(), a.getY(), w, a.getHeight());                         eqMid.setBounds (a.getX() + w, a.getY(), w, a.getHeight());
+        eqHigh.setBounds (a.getX() + 2 * w, a.getY(), w, a.getHeight());
+        limThresh.setBounds (a.getX() + 3 * w + 6, a.getY(), w, a.getHeight());         limRel.setBounds (a.getX() + 4 * w + 6, a.getY(), w - 6, a.getHeight());
+    }
+
+    // ---- sequencer panel: pattern bar, transport row, pattern editor ----------------------------------
+    {
+        auto inner = secSeq.getBounds().reduced (10, 6);
+        auto bar2 = inner.removeFromTop (38);
+        inner.removeFromTop (6);
+        const int gap = 8;
+        seqTab.setBounds (bar2.removeFromLeft (176));                   bar2.removeFromLeft (gap + 12);
+        auto right = bar2.removeFromRight (46 * 3 + 104 + 140 + gap * 4);
+        patPrev.setBounds (bar2.removeFromLeft (38));                   bar2.removeFromLeft (6);
+        patNext.setBounds (bar2.removeFromRight (38));                  bar2.removeFromRight (6);
+        patName.setBounds (bar2);
+        heartBtn.setBounds (right.removeFromLeft (46));                 right.removeFromLeft (gap);
+        copyBtn.setBounds (right.removeFromLeft (46));                  right.removeFromLeft (gap);
+        shuffleBtn.setBounds (right.removeFromLeft (46));               right.removeFromLeft (gap);
+        editBtn.setBounds (right.removeFromLeft (104));                 right.removeFromLeft (gap);
+        randBtn.setBounds (right);
+
+        auto tr = inner.removeFromTop (40);
+        inner.removeFromTop (6);
+        struct Slot { juce::Component* c; float w; int hh; };
+        const std::initializer_list<Slot> slots = { { &playBtn, 1.5f, 28 }, { &autoBtn, 1.1f, 28 }, { &syncBtn, 1.1f, 28 }, { &tempo, 1.5f, 0 }, { &seqLen, 1.2f, 0 },
+                                                    { &swing, 1.2f, 0 }, { &gate, 1.2f, 0 }, { &transpose, 1.4f, 0 }, { &midiPad, 1.6f, 30 }, { &saveMidiBtn, 1.1f, 28 }, { &midiLed, 0.5f, 26 } };
+        float tot = 0; for (auto& s : slots) tot += s.w;
+        float x = (float) tr.getX();
         for (auto& s : slots)
         {
-            const int w = juce::roundToInt (unit * s.w);
-            juce::Rectangle<int> b ((int) x, area.getY(), w, area.getHeight());
-            s.c->setBounds (b.withSizeKeepingCentre (b.getWidth() - 4, h));
-            x += unit * s.w;
+            const int w = juce::roundToInt ((float) tr.getWidth() * s.w / tot);
+            juce::Rectangle<int> b ((int) x, tr.getY(), w, tr.getHeight());
+            s.c->setBounds (s.hh > 0 ? b.withSizeKeepingCentre (b.getWidth() - 6, s.hh) : b.reduced (3, 0));
+            x += (float) w;
         }
-    };
+        patternEditor.setBounds (inner.withTrimmedBottom (2));
+    }
 
-    // toolbar: views | play | edit | random | midi
+    // ---- keyboard panel ------------------------------------------------------------------------------------
     {
-        auto bar = inner.removeFromTop (34);
-        inner.removeFromTop (4);
-        auto rightBox = bar.removeFromRight (400);
-        saveMidiBtn.setBounds (rightBox.removeFromRight (96).withSizeKeepingCentre (92, 28));  rightBox.removeFromRight (6);
-        midiLed.setBounds (rightBox.removeFromRight (70).withSizeKeepingCentre (66, 26));       rightBox.removeFromRight (6);
-        midiPad.setBounds (rightBox.withSizeKeepingCentre (rightBox.getWidth(), 30));
-        bar.removeFromRight (10);
-        placeRow (bar, { { &stepBtn, 0.9f }, { &pianoBtn, 0.9f }, { &playBtn, 1.5f }, { &autoBtn, 1.2f }, { &undoBtn, 0.8f }, { &copyBtn, 0.8f },
-                         { &pasteBtn, 0.8f }, { &clearBtn, 0.8f }, { &rndBtn, 1.4f }, { &rndSound, 0.9f }, { &rndPattern, 1.0f }, { &rndBoth, 0.8f } });
-    }
-    // sliders: tempo (+ HOST BPM) / length / swing / gate / transpose
-    {
-        auto row = inner.removeFromTop (40);
-        inner.removeFromTop (4);
-        const float unit = (float) row.getWidth() / 6.4f;
-        auto next = [&] (float w) { return row.removeFromLeft (juce::roundToInt (unit * w)); };
-        auto t0 = next (1.4f);
-        syncBtn.setBounds (t0.removeFromRight (96).withSizeKeepingCentre (92, 26));
-        tempo.setBounds (t0.reduced (3, 0));
-        seqLen.setBounds (next (1.0f).reduced (3, 0));
-        swing.setBounds (next (1.0f).reduced (3, 0));
-        gate.setBounds (next (1.0f).reduced (3, 0));
-        transpose.setBounds (next (1.0f).reduced (3, 0));
-    }
-    // bottom: pattern tools strip
-    {
-        auto strip = inner.removeFromBottom (30);
-        toolsLabel.setBounds (strip.removeFromLeft (110));
-        placeRow (strip, { { &rotL, 0.9f }, { &rotR, 0.9f }, { &octDn, 0.9f }, { &octUp, 0.9f }, { &semiDn, 0.9f }, { &semiUp, 0.9f },
-                           { &revBtn, 1.2f }, { &invBtn, 1.1f }, { &dblBtn, 0.7f }, { &halfBtn, 0.7f }, { &mutBtn, 1.2f } }, 26);
-        inner.removeFromBottom (4);
-    }
-    patternEditor.setBounds (inner);
-
-    // ---- test keyboard: full-width panel at the bottom ------------------------------------------------------
-    {
-        auto k = keysRow.withTrimmedTop (22).reduced (10, 4);
-        keyboard.setKeyWidth ((float) k.getWidth() / 36.0f);
+        auto k = secKeys.getBounds().reduced (10, 8);
+        keysBtn.setBounds (k.removeFromLeft (112).withSizeKeepingCentre (112, 64));   k.removeFromLeft (8);
+        auto oc = k.removeFromLeft (52);
+        octUpBtn.setBounds (oc.removeFromTop (34));
+        octLabel.setBounds (oc.removeFromTop (oc.getHeight() - 34));
+        octDnBtn.setBounds (oc);
+        k.removeFromLeft (8);
+        keyboard.setKeyWidth ((float) k.getWidth() / 35.0f);
         keyboard.setBounds (k);
     }
 }

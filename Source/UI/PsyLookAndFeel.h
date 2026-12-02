@@ -87,7 +87,7 @@ public:
         {
             const float t = (float) i / (float) (nTicks - 1);
             const float a = startAngle + t * (endAngle - startAngle);
-            const float r0 = radius - 1.0f, r1 = radius - (i == 0 || i == nTicks - 1 || i == nTicks / 2 ? 6.0f : 4.0f);
+            const float r0 = radius - 0.5f, r1 = radius - (i == 0 || i == nTicks - 1 || i == nTicks / 2 ? 5.0f : 3.2f);
             const bool lit = t <= pos + 0.001f;
             if (lit) { g.setColour (blue.withAlpha (0.25f * (1.0f + glow))); g.drawLine (c.x + std::sin (a) * r0, c.y - std::cos (a) * r0, c.x + std::sin (a) * r1, c.y - std::cos (a) * r1, 4.0f); }
             g.setColour (lit ? blue : juce::Colour (0xff2c3441));
@@ -95,7 +95,7 @@ public:
         }
 
         // knob body: bevelled silver collar, glossy BLACK cap (your colour theme), glowing space-blue pointer
-        const float body = radius * 0.72f;
+        const float body = radius * 0.62f;
         if (glow > 0.01f)                                                         // soft halo behind the knob
             for (int i = 3; i >= 1; --i)
             {
@@ -125,6 +125,29 @@ public:
                 g.setColour (juce::Colour (0xff2b323f).withAlpha (0.35f + 0.25f * (1.0f - shade)));
                 g.drawLine (c.x + std::sin (a) * (collar - 2.2f), c.y - std::cos (a) * (collar - 2.2f),
                             c.x + std::sin (a) * (collar - 0.4f), c.y - std::cos (a) * (collar - 0.4f), 0.9f);
+            }
+        }
+
+        // VALUE RING: a dark track around the knob and a glowing blue line that follows the pointer from the minimum position
+        {
+            const float arcR = juce::jmin (collar + 3.6f, radius - 5.8f), thick = juce::jlimit (2.2f, 4.2f, radius * 0.085f);
+            juce::Path track;  track.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, startAngle, endAngle, true);
+            g.setColour (juce::Colour (0xff070a11).withAlpha (0.92f));
+            g.strokePath (track, juce::PathStrokeType (thick + 1.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            g.setColour (juce::Colours::white.withAlpha (0.10f));
+            g.strokePath (track, juce::PathStrokeType (0.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            if (pos > 0.002f)
+            {
+                juce::Path val;  val.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, startAngle, angle, true);
+                for (int k = 3; k >= 1; --k)
+                {
+                    g.setColour (blue.withAlpha ((0.10f + 0.10f * glow) * (float) (4 - k)));
+                    g.strokePath (val, juce::PathStrokeType (thick + (float) k * 2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                }
+                g.setColour (blue);
+                g.strokePath (val, juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                g.setColour (juce::Colour (0xffbfe0ff).withAlpha (0.7f));
+                g.strokePath (val, juce::PathStrokeType (thick * 0.35f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             }
         }
 

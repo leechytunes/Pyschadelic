@@ -39,6 +39,14 @@ namespace PID
     inline constexpr auto revSize   = "revSize";
     inline constexpr auto revDamp   = "revDamp";
     inline constexpr auto revMix    = "revMix";
+    inline constexpr auto revPre    = "revPre";
+    inline constexpr auto revEL     = "revEL";
+    // v4 additions
+    inline constexpr auto attack    = "attack";
+    inline constexpr auto limThresh = "limThresh";
+    inline constexpr auto limRel    = "limRel";
+    inline constexpr auto eqOn      = "eqOn";
+    inline constexpr auto distOn    = "distOn";
     // limiter
     inline constexpr auto limOn     = "limOn";
     inline constexpr auto limGain   = "limGain";
